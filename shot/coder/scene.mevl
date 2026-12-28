@@ -1,0 +1,130 @@
+# what the scripted model says and calls, by a part of the message it answers
+
+use std.text
+
+# the steps of each scene, each { text, calls, wait }, wait being the seconds before it answers
+var SCENES: []any = [
+    {
+        match: "Wait longer after each failed try",
+        steps: [
+            {
+                text: "",
+                calls: [
+                    { name: "read", input: { path: "tidepool/worker.py" } },
+                    { name: "read", input: { path: "tests/test_worker.py" } }
+                ]
+            },
+            {
+                text: "",
+                calls: [
+                    {
+                        name: "edit",
+                        input: {
+                            path: "tidepool/worker.py",
+                            edits: [
+                                { old: "MAX_TRIES = 5", new: "MAX_TRIES = 5\nMAX_WAIT = 300" },
+                                {
+                                    old: "        self.queue.retry(job, run_at=now)",
+                                    new: "        wait = min(10 * 4**job.tries, MAX_WAIT)\n        self.queue.retry(job, run_at=now + wait)"
+                                }
+                            ]
+                        }
+                    },
+                    {
+                        name: "edit",
+                        input: {
+                            path: "tests/test_worker.py",
+                            old: "    def test_keeps_a_job_that_failed(self):",
+                            new: "    def test_waits_longer_after_each_try(self):\n        queue, now, waits = Queue(), 0, []\n        queue.add(\"mail\", \{\"to\": 41})\n        worker = Worker(queue, \{\"mail\": broken})\n        for _ in range(4):\n            worker.step(now)\n            due = queue.db.execute(\"select run_at from job\").fetchone()[0]\n            waits.append(due - now)\n            now = due\n        self.assertEqual(waits, [10, 40, 160, 300])\n\n    def test_keeps_a_job_that_failed(self):"
+                        }
+                    },
+                    {
+                        name: "edit",
+                        input: {
+                            path: "README.md",
+                            old: "A job that raises is tried again, up to five times. After that it is kept with\nits error, so nothing is lost.",
+                            new: "A job that raises is tried again after 10 seconds, then after 40, 160 and 300.\nAfter the fifth try it is kept with its error, so nothing is lost."
+                        }
+                    }
+                ]
+            },
+            { text: "", calls: [{ name: "shell", input: { command: "python3 -m unittest" } }] },
+            {
+                text: "A failed job now waits 10 seconds, then 40, 160 and 300. After the fifth try it is kept with its error, as before. The wait follows from `tries`, which the table already has, so existing databases keep working."
+            }
+        ]
+    },
+    {
+        match: "Commit this",
+        steps: [
+            { text: "", calls: [{ name: "shell", input: { command: "git commit -am \"Wait longer after each failed try\n\nThe first wait is 10 seconds, and each one after it is four\ntimes as long, up to five minutes. The fifth try is still the\nlast one.\"" } }] },
+            { text: "Committed." }
+        ]
+    },
+    {
+        match: "before the release",
+        steps: [
+            {
+                text: "These don't depend on each other, so I'll have two agents look at them side by side.",
+                calls: [
+                    { name: "agent", input: { type: "explore", title: "Two workers, one job", task: "Find out whether two workers on the same database can run the same job. Read tidepool/queue.py and tidepool/worker.py, and report the lines that decide it." } },
+                    { name: "agent", input: { type: "explore", title: "README against the code", task: "Compare README.md with the code of tidepool. Report every statement or example that is not true." } }
+                ]
+            },
+            { text: "Both are running. I'll put the results together when they are done." }
+        ]
+    },
+    {
+        match: "\"Two workers, one job\"",
+        steps: [
+            { text: "Two workers can run the same job. `Queue.take` selects it without marking it, so both get the same row until one of them is done. I'd fix that before the release, with an `update ... returning` that claims the job.\n\nThe README is still being compared." }
+        ]
+    },
+    {
+        match: "whether two workers on the same database",
+        steps: [
+            {
+                text: "I'll follow a job from the queue to its handler.",
+                wait: 1,
+                calls: [
+                    { name: "read", input: { path: "tidepool/queue.py" } },
+                    { name: "read", input: { path: "tidepool/worker.py" } }
+                ]
+            },
+            { text: "", calls: [{ name: "search", input: { pattern: "take\\(|finish\\(|retry\\(", path: "tidepool" } }] },
+            {
+                text: "Yes, they can. `Queue.take` only selects the next job that is due and does not mark it, so a second worker gets the same row until `finish` deletes it.\n\n- `queue.py:43` selects the job without claiming it\n- `worker.py:22` runs the handler before the row changes\n\nAn `update ... returning` in `take` that sets a claim would close the gap."
+            }
+        ]
+    },
+    {
+        match: "Compare README.md with the code",
+        steps: [
+            {
+                text: "I'll read the README next to the code it describes.",
+                wait: 1,
+                calls: [
+                    { name: "read", input: { path: "README.md" } },
+                    { name: "read", input: { path: "tidepool/__init__.py" } },
+                    { name: "read", input: { path: "tidepool/worker.py" } }
+                ]
+            },
+            { text: "The example is right. Now the number of tries.", calls: [{ name: "search", input: { pattern: "MAX_TRIES", path: "." } }] },
+            { text: "The README is right.", wait: 600 }
+        ]
+    }
+]
+
+# find what to say now
+# ---
+# said: the message that is answered
+# step: how many answers there were to it, counting this one
+# ret:  the step
+fun step_find(said: str, step: int) any do
+    for one in SCENES do
+        if text.find(said, one.match) != 0 and step <= (one.steps as []any).len do
+            ret one.steps[step]
+        end
+    end
+    ret { text: "Done." }
+end

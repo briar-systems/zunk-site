@@ -1,0 +1,14 @@
+# the settings every picture is made with
+
+[ext]
+local = "~/.zunk/ext/local"
+git   = true
+
+[setting.models]
+model = "local/coder"
+
+[setting.approve]
+allowed_commands = ["python3 -m unittest"]
+
+[setting.check]
+command = "python3 -m unittest"

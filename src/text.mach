@@ -1,0 +1,105 @@
+# bounded text building
+#
+# a Buf appends into caller storage and counts every byte it was asked for,
+# whether it fit or not. a Buf over nil storage only measures, so a renderer
+# runs once to learn its length and again into storage of exactly that size.
+
+use std.types.bool.bool;
+use std.types.bool.false;
+use std.types.bool.true;
+use std.types.char.char;
+use std.types.size.usize;
+use std.types.string.str;
+use std.types.view;
+
+pub rec Buf {
+    data: *u8;
+    cap:  usize;
+    len:  usize;
+}
+
+pub fun buf(data: *u8, cap: usize) Buf {
+    ret Buf{data: data, cap: cap, len: 0};
+}
+
+# a Buf that stores nothing and counts what it is given
+pub fun measure() Buf {
+    ret Buf{data: nil, cap: 0, len: 0};
+}
+
+# whether everything appended fit
+pub fun fits(b: *Buf) bool {
+    ret b.len <= b.cap;
+}
+
+pub fun written(b: *Buf) view.View {
+    ret view.view(b.data::*char, b.len);
+}
+
+pub fun put_byte(b: *Buf, value: u8) {
+    if (b.data != nil && b.len < b.cap) { b.data[b.len] = value; }
+    b.len = b.len + 1;
+}
+
+pub fun put(b: *Buf, value: view.View) {
+    var i: usize = 0;
+    for (i < value.len) {
+        put_byte(b, value.data[i]::u8);
+        i = i + 1;
+    }
+}
+
+pub fun put_str(b: *Buf, value: str) {
+    var i: usize = 0;
+    for (value[i] != 0) {
+        put_byte(b, value[i]);
+        i = i + 1;
+    }
+}
+
+pub fun put_u64(b: *Buf, value: u64) {
+    var digits: [20]u8;
+    var count:  usize = 0;
+    var rest:   u64   = value;
+    for {
+        digits[count] = ('0'::u8) + (rest % 10)::u8;
+        count         = count + 1;
+        rest          = rest / 10;
+        if (rest == 0) { brk; }
+    }
+    for (count > 0) {
+        count = count - 1;
+        put_byte(b, digits[count]);
+    }
+}
+
+# text as html character data or a quoted attribute value
+pub fun put_html(b: *Buf, value: view.View) {
+    var i: usize = 0;
+    for (i < value.len) {
+        val c: u8 = value.data[i]::u8;
+        if (c == '&')  { put_str(b, "&amp;"); }
+        or (c == '<')  { put_str(b, "&lt;"); }
+        or (c == '>')  { put_str(b, "&gt;"); }
+        or (c == '"')  { put_str(b, "&quot;"); }
+        or (c == '\'') { put_str(b, "&#39;"); }
+        or             { put_byte(b, c); }
+        i = i + 1;
+    }
+}
+
+pub fun text(value: str) view.View {
+    var length: usize = 0;
+    for (value[length] != 0) { length = length + 1; }
+    ret view.view(value::*char, length);
+}
+
+pub fun same(a: view.View, b: view.View) bool {
+    if (a.len != b.len) { ret false; }
+    var i: usize = 0;
+    for (i < a.len) {
+        if (a.data[i] != b.data[i]) { ret false; }
+        i = i + 1;
+    }
+    ret true;
+}

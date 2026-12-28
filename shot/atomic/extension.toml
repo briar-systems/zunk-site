@@ -1,0 +1,4 @@
+name      = "atomic"
+version   = "0.1.0"
+about     = "Undoes the file changes of a failed turn"
+overrides = ["loop"]

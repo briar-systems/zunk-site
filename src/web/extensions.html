@@ -1,0 +1,92 @@
+<section class="opening">
+<h1>Everything is an extension</h1>
+<p class="lead">An extension is a folder with two files: a manifest that says what it may do, and a program in <a href="https://github.com/briar-systems/mevl/blob/main/doc/language.md">mevl</a>, a small scripting language. The built-in ones work exactly like yours.</p>
+</section>
+
+<section class="band deep split code">
+<div class="say">
+<h2>Change the agent loop in nine lines</h2>
+<p>The agent loop sends your message to the model, runs the tools it asks for, and repeats that until it is done. In zunk it is a function named <code>loop</code> that an extension provides. This extension takes its place: it calls the original, and when a turn fails, it undoes the turn's file changes.</p>
+<p>What it takes over is in its manifest, so zunk can tell you before any of its code runs.</p>
+</div>
+<div class="files">
+<p class="name">main.mevl</p>
+<pre><code><b>use</b> zunk.role
+
+<b>fun</b> turn_take(request: any) any <b>do</b>
+    <b>var</b> result: any = role.call(<i>"loop"</i>, request)
+    <b>if</b> result.ended == <i>"failed"</i> <b>do</b>
+        role.call(<i>"command.undo"</i>)
+    <b>end</b>
+    <b>ret</b> result
+<b>end</b>
+
+role.provide(<i>"loop"</i>, turn_take)</code></pre>
+<p class="name">extension.toml</p>
+<pre><code>name      = <i>"atomic"</i>
+version   = <i>"0.1.0"</i>
+about     = <i>"Undoes the file changes of a failed turn"</i>
+overrides = [<i>"loop"</i>]</code></pre>
+</div>
+</section>
+
+<section class="band split turn">
+<div class="say">
+<h2>Install from a link</h2>
+<p>There is no store and no account. An extension is installed from a folder or a git repository. zunk shows what it asks for, what it requires and which parts it takes over, and installs it once you agree.</p>
+<p>The approval covers exactly those files. If one changes later, zunk runs no tools until you have seen the difference and approved it.</p>
+<pre class="cmd"><code>zunk install https://github.com/briar-systems/zunk-ext-rust</code></pre>
+</div>
+<figure class="shot">
+<picture>
+<source media="(max-width: 640px) and (prefers-color-scheme: light)" srcset="/assets/shot/install-light-narrow.webp" width="1160" height="1616">
+<source media="(max-width: 640px)" srcset="/assets/shot/install-dark-narrow.webp" width="1160" height="1616">
+<source media="(prefers-color-scheme: light)" srcset="/assets/shot/install-light.webp" width="2096" height="1520">
+<img src="/assets/shot/install-dark.webp" width="2096" height="1520" alt="zunk before it installs the extension atomic: where it is from, that it takes over the agent loop, that it needs no permissions, and its two files." loading="lazy">
+</picture>
+</figure>
+</section>
+
+<section class="band deep">
+<div class="say">
+<h2>Your language</h2>
+<p>With a language extension, the model looks up errors, definitions and uses in the language server, without reading whole files. zunk asks in each project before a server starts, and says what of the project's code it runs. Install the server itself first. Each page says how.</p>
+</div>
+<table class="langs">
+<thead><tr><th scope="col">Language</th><th scope="col">Language server</th><th scope="col">Extension</th></tr></thead>
+<tbody>
+<tr><th scope="row">C and C++</th><td>clangd</td><td><a href="https://github.com/briar-systems/zunk-ext-c">zunk-ext-c</a></td></tr>
+<tr><th scope="row">C#</th><td>roslyn-language-server</td><td><a href="https://github.com/briar-systems/zunk-ext-csharp">zunk-ext-csharp</a></td></tr>
+<tr><th scope="row">Go</th><td>gopls</td><td><a href="https://github.com/briar-systems/zunk-ext-go">zunk-ext-go</a></td></tr>
+<tr><th scope="row">Java</th><td>jdtls</td><td><a href="https://github.com/briar-systems/zunk-ext-java">zunk-ext-java</a></td></tr>
+<tr><th scope="row">Mach</th><td>mach</td><td><a href="https://github.com/briar-systems/zunk-ext-mach">zunk-ext-mach</a></td></tr>
+<tr><th scope="row">mevl</th><td>mevl</td><td><a href="https://github.com/briar-systems/zunk-ext-mevl">zunk-ext-mevl</a></td></tr>
+<tr><th scope="row">Python</th><td>pyright</td><td><a href="https://github.com/briar-systems/zunk-ext-python">zunk-ext-python</a></td></tr>
+<tr><th scope="row">Rust</th><td>rust-analyzer</td><td><a href="https://github.com/briar-systems/zunk-ext-rust">zunk-ext-rust</a></td></tr>
+<tr><th scope="row">TypeScript and JavaScript</th><td>tsc, from TypeScript 7</td><td><a href="https://github.com/briar-systems/zunk-ext-typescript">zunk-ext-typescript</a></td></tr>
+<tr><th scope="row">Zig</th><td>zls</td><td><a href="https://github.com/briar-systems/zunk-ext-zig">zunk-ext-zig</a></td></tr>
+</tbody>
+</table>
+</section>
+
+<section class="band split">
+<div class="say">
+<h2>Start from what is there</h2>
+<p>To change a built-in part, eject it. This copies its source into your project and prints the lines for <code>zunk.toml</code> that make zunk use the copy.</p>
+<pre class="cmd"><code>zunk eject loop my/loop</code></pre>
+</div>
+<div class="say">
+<h2>Add to the interface</h2>
+<p>An extension can bring its own section in the sidebar, a full page, commands and settings. They look and behave like the built-in ones, because those are made the same way.</p>
+<p class="more"><a href="/docs/extensions.html">Write an extension</a></p>
+</div>
+</section>
+
+<section class="band last">
+<h2>Try it</h2>
+<div class="install">
+<div class="pick" role="group" aria-label="Your system"><button type="button" data-os="unix">Linux and macOS</button><button type="button" data-os="windows">Windows</button></div>
+<p class="line" data-for="unix"><code>curl -fsSL https://zunk.dev/install.sh | sh</code><button type="button" class="copy">Copy</button></p>
+<p class="line" data-for="windows"><code>irm https://zunk.dev/install.ps1 | iex</code><button type="button" class="copy">Copy</button></p>
+</div>
+</section>

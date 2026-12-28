@@ -1,0 +1,5 @@
+[project]
+name = "tidepool"
+version = "0.3.0"
+description = "A task queue in one SQLite file"
+requires-python = ">=3.11"

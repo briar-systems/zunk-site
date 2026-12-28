@@ -1,0 +1,175 @@
+# the release refresh: a hedge background task that knows zunk's latest release
+#
+# each run downloads the latest release's SHA256SUMS, which github serves at a
+# fixed address without a token or a rate limit to keep to, checks it
+# (site.release.listing) and publishes its text. a run that fails publishes
+# nothing and leaves the last good text in place, and until one succeeds there
+# is none.
+#
+# runs are single-flight. every step is non-blocking, and the run's state lives
+# here, reset whenever a new run begins.
+
+use http_client: fetch.client;
+use fetch.client.redirect;
+use hedge.clock;
+use hedge.service;
+use hedge_task: hedge.task;
+use http.core.field;
+use http.core.method;
+use site.release.listing;
+use site.text;
+use std.print;
+use std.types.bool.bool;
+use std.types.bool.false;
+use std.types.bool.true;
+use std.types.char.char;
+use std.types.size.usize;
+use std.types.string.str;
+use std.types.view;
+
+val TIMEOUT_NS:     u64   = 60000000000;
+val URL_BYTES:      usize = 1024;
+val REQUEST_BYTES:  usize = 16384;
+val RESPONSE_BYTES: usize = 65536;
+val FIELD_ITEMS:    usize = 64;
+val MAX_REDIRECTS:  usize = 4;
+val SLOT_COUNT:     usize = 3;
+val SLOT_BYTES:     usize = 16384;
+
+pub rec Refresher {
+    # set once when the task is registered
+    url:        [URL_BYTES]u8;
+    url_len:    usize;
+    facility:   *hedge_task.Tasks;
+    handle:     hedge_task.Handle;
+    registered: bool;
+    slots:      [SLOT_COUNT * SLOT_BYTES]u8;
+    # the run in flight
+    sequence: u64;
+    is_asked: bool;
+    exchange: http_client.Exchange;
+    items:    [FIELD_ITEMS]field.Field;
+    headers:  [1]field.Field;
+    request:  [REQUEST_BYTES]u8;
+    response: [RESPONSE_BYTES]u8;
+}
+
+fun step_of(status: service.StepStatus, detail: str) service.Step {
+    ret service.Step{status: status, detail: text.text(detail)};
+}
+
+# end the run as failed, and say why in the log
+fun failed(refresher: *Refresher, reason: str, cause: u64) service.Step {
+    http_client.finish(?refresher.exchange);
+    refresher.is_asked = false;
+    print.eprintlnf("site: release refresh failed: {} (cause {})", reason, cause);
+    ret step_of(service.STEP_FAILED, reason);
+}
+
+# register the task with the facility and ask for its first run
+# ---
+# refresher: storage, live and in place until the process has stopped
+# facility:  the task facility the process hands hedge
+# url:       where the latest release's SHA256SUMS is
+# seconds:   how often it is read
+# ret:       whether the task was registered
+pub fun start(refresher: *Refresher, facility: *hedge_task.Tasks, url: view.View, seconds: u64) bool {
+    if (refresher == nil || facility == nil || refresher.registered) { ret false; }
+    if (url.len == 0 || url.len > URL_BYTES)                         { ret false; }
+    if (seconds == 0 || seconds > 86400)                             { ret false; }
+    var i: usize = 0;
+    for (i < url.len) {
+        refresher.url[i] = url.data[i]::u8;
+        i                = i + 1;
+    }
+    refresher.url_len  = url.len;
+    refresher.facility = facility;
+    if (!http_client.make_exchange(?refresher.exchange, ?refresher.request[0], REQUEST_BYTES,
+        ?refresher.response[0], RESPONSE_BYTES, ?refresher.items[0], FIELD_ITEMS,
+        field.limits(FIELD_ITEMS, 65536, 128, 16384))) { ret false; }
+
+    var spec: hedge_task.Spec = hedge_task.Spec{name: text.text("release"), state: refresher::ptr,
+        step:  step, period_ns: seconds * 1000000000, timeout_ns: TIMEOUT_NS,
+        slots: ?refresher.slots[0], slot_bytes: SLOT_BYTES, slot_count: SLOT_COUNT};
+    if (hedge_task.register(facility, ?spec, ?refresher.handle) != hedge_task.STATUS_OK) { ret false; }
+    refresher.registered = true;
+    hedge_task.trigger(facility, refresher.handle);
+    ret true;
+}
+
+# read the published listing, from any thread and without waiting
+# ---
+# refresher: the task
+# lease:     what holds the listing in place until release
+# ret:       whether there is one
+pub fun read(refresher: *Refresher, lease: *hedge_task.Lease) bool {
+    if (refresher == nil || !refresher.registered) { ret false; }
+    ret hedge_task.read(refresher.facility, refresher.handle, lease) == hedge_task.STATUS_OK;
+}
+
+pub fun release(refresher: *Refresher, lease: *hedge_task.Lease) {
+    hedge_task.release(refresher.facility, lease);
+}
+
+# begin the download, following github's redirects to where the file is stored
+fun ask(refresher: *Refresher, run: *hedge_task.Run) service.Step {
+    var request: http_client.Request = http_client.request(method.GET,
+        view.view((?refresher.url[0])::*char, refresher.url_len));
+    request.redirects    = redirect.up_to(MAX_REDIRECTS);
+    refresher.headers[0] = field.Field{name: text.text("accept"), value: text.text("*/*"),
+        sensitive: false};
+    request.headers      = ?refresher.headers[0];
+    request.header_count = 1;
+    http_client.set_user_agent(http_client.client(run.loop), text.text("zunk.dev"));
+    if (hedge_task.begin(run, ?refresher.exchange, request) == http_client.INVALID) {
+        ret failed(refresher, "the latest release could not be asked for", 0);
+    }
+    refresher.is_asked = true;
+    ret step_of(service.STEP_PENDING, "");
+}
+
+# check the listing that arrived and publish it
+fun publish(refresher: *Refresher, run: *hedge_task.Run) service.Step {
+    val body: view.View = http_client.response(?refresher.exchange).body;
+    if (!listing.is_valid(body)) { ret failed(refresher, "SHA256SUMS lists no release", 0); }
+    var draft: hedge_task.Draft;
+    if (hedge_task.draft(run, ?draft) != hedge_task.STATUS_OK) {
+        ret failed(refresher, "no snapshot slot is free", 0);
+    }
+    if (body.len > draft.capacity) {
+        hedge_task.discard(run, ?draft);
+        ret failed(refresher, "SHA256SUMS is too long", 0);
+    }
+    var i: usize = 0;
+    for (i < body.len) {
+        draft.data[i] = body.data[i]::u8;
+        i             = i + 1;
+    }
+    http_client.finish(?refresher.exchange);
+    refresher.is_asked = false;
+    if (hedge_task.commit(run, ?draft, body.len) != hedge_task.STATUS_OK) {
+        ret failed(refresher, "the release could not be published", 0);
+    }
+    ret step_of(service.STEP_DONE, "");
+}
+
+# one step of a run, on hedge's task thread
+fun step(state: ptr, run: *hedge_task.Run) service.Step {
+    val refresher: *Refresher = state::*Refresher;
+    if (run.sequence != refresher.sequence) {
+        refresher.sequence = run.sequence;
+        refresher.is_asked = false;
+        http_client.finish(?refresher.exchange);
+    }
+    if (!refresher.is_asked) { ret ask(refresher, run); }
+
+    val polled: http_client.Status = http_client.poll(?refresher.exchange, clock.instant());
+    if (polled == http_client.PENDING) { ret step_of(service.STEP_PENDING, ""); }
+    if (polled != http_client.OK) {
+        ret failed(refresher, "the latest release could not be read",
+            http_client.cause(?refresher.exchange)::u64);
+    }
+    val code: u64 = http_client.response(?refresher.exchange).status::u64;
+    if (code != 200) { ret failed(refresher, "github did not answer with the latest release", code); }
+    ret publish(refresher, run);
+}

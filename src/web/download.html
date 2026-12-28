@@ -1,0 +1,42 @@
+<section class="opening">
+<h1>Download zunk <span class="version">{{version}}</span></h1>
+<p class="lead">One program for Linux, macOS and Windows, on x86-64 and ARM64.</p>
+<div class="install">
+<div class="pick" role="group" aria-label="Your system"><button type="button" data-os="unix">Linux and macOS</button><button type="button" data-os="windows">Windows</button></div>
+<p class="line" data-for="unix"><code>curl -fsSL https://zunk.dev/install.sh | sh</code><button type="button" class="copy">Copy</button></p>
+<p class="line" data-for="windows"><code>irm https://zunk.dev/install.ps1 | iex</code><button type="button" class="copy">Copy</button></p>
+</div>
+<p class="note">The script downloads the latest release, checks it against the release's list of checksums, and puts <code>zunk</code> into a folder you choose. Read it first if you like: <a href="https://github.com/briar-systems/zunk/blob/main/dist/install.sh">install.sh</a>, <a href="https://github.com/briar-systems/zunk/blob/main/dist/install.ps1">install.ps1</a>.</p>
+</section>
+
+<section class="band deep">
+<h2>Files</h2>
+<p>Each archive holds the program and nothing else. Unpack it into a folder on your PATH.</p>
+<table class="archives stack">
+<thead><tr><th scope="col">System</th><th scope="col">Archive</th><th scope="col">SHA-256</th></tr></thead>
+<tbody>
+{{archives}}</tbody>
+</table>
+<p class="more"><a href="https://github.com/briar-systems/zunk/releases">All releases</a></p>
+</section>
+
+<section class="band split">
+<div class="say">
+<h2>First steps</h2>
+<ol class="steps">
+<li>Run <code>zunk</code> in the folder of a project.</li>
+<li>Type <code>/provider</code> and connect a model.</li>
+<li>Ask for something. <code>f1</code> shows all commands and shortcuts.</li>
+</ol>
+<p class="more"><a href="/docs/">Read the guide</a></p>
+</div>
+<div class="say">
+<h2>Build it yourself</h2>
+<p>With <a href="https://machlang.org">Mach</a> 8 installed:</p>
+<pre class="cmd"><code>git clone https://github.com/briar-systems/zunk
+cd zunk
+mach dep pull .
+mach build . --profile release</code></pre>
+<p>The program is then in <code>out/&lt;target&gt;/release/bin/</code>.</p>
+</div>
+</section>

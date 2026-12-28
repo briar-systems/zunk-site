@@ -1,0 +1,11 @@
+.git
+dep
+out
+shot
+node_modules
+public/docs
+public/404.html
+public/sitemap.xml
+.railway
+package.json
+package-lock.json

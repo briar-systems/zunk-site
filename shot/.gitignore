@@ -1,0 +1,4 @@
+/node_modules/
+
+# the pictures are kept, whatever the repository ignores
+!/out/

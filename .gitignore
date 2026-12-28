@@ -1,0 +1,7 @@
+/dep/
+/out/
+node_modules/
+# built by .github/scripts/build.js from the docs of zunk's latest release
+/public/docs/
+/public/404.html
+/public/sitemap.xml

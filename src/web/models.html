@@ -1,0 +1,63 @@
+<section class="opening">
+<h1>Any model, and what it costs you</h1>
+<p class="lead">Connect as many providers as you like and switch between them with <code>/model</code>, also in the middle of a session. Your keys stay on your machine, and requests go straight to the provider.</p>
+</section>
+
+<section class="band deep">
+<h2>Ways to connect</h2>
+<table class="ways stack">
+<thead><tr><th scope="col">Provider</th><th scope="col">What you need</th><th scope="col">How you pay</th></tr></thead>
+<tbody>
+<tr><th scope="row">ChatGPT</th><td>An account with a plan. You sign in through OpenAI, and zunk never sees your password.</td><td>Counts toward your plan</td></tr>
+<tr><th scope="row">Claude</th><td>An API key. Anthropic does not let other apps use a Claude plan.</td><td>By usage</td></tr>
+<tr><th scope="row">OpenAI, Gemini, OpenRouter, Groq, Mistral, DeepSeek</th><td>An API key, entered once or read from an environment variable</td><td>By usage</td></tr>
+<tr><th scope="row">Ollama, LM Studio</th><td>The program running on your machine. zunk finds it by itself.</td><td>Free</td></tr>
+<tr><th scope="row">Anything else</th><td>An address that speaks the OpenAI API, or an extension for one that doesn't</td><td>Depends on the provider</td></tr>
+</tbody>
+</table>
+</section>
+
+<section class="band split">
+<div class="say">
+<h2>Know what you spend</h2>
+<p><code>/usage</code> shows tokens and cost for the last turn, the session and all sessions. The sidebar shows what everything has used in the last five hours, and how much of the current turn is from subagents.</p>
+<p>Prices and limits come from the provider, or for Claude from a price list in zunk. Where there is none, zunk says that the cost is unknown, and you can enter the price yourself.</p>
+</div>
+<div class="say">
+<h2>Set a limit</h2>
+<p>A turn can be limited in requests, tokens, dollars and time. A limit in dollars needs a known price, so use tokens where there is none. When a plan or an API has reached its own limit, the turn ends and no more subagents are started on it.</p>
+<div class="files"><p class="name">zunk.toml</p>
+<pre><code>[setting.loop]
+<em># dollars per turn</em>
+max_cost = 2.5
+
+[setting.usage]
+<em># warning, per 30 days</em>
+budget = 50</code></pre></div>
+</div>
+</section>
+
+<section class="band deep split turn">
+<div class="say">
+<h2>Shorter context, smaller bill</h2>
+<p>Every request sends the whole conversation again. zunk therefore shortens it at 100,000 tokens, or earlier if the model takes less. The model writes a summary of the older messages, and your most recent ones are kept word for word. You can read and edit the summary, change the size, or turn it off.</p>
+<p>Subagents have a context of their own and return only their answer, so what they read does not stay in the conversation. Tools you don't need can be switched off.</p>
+</div>
+<figure class="shot">
+<picture>
+<source media="(max-width: 640px) and (prefers-color-scheme: light)" srcset="/assets/shot/agents-light-narrow.webp" width="1160" height="1616">
+<source media="(max-width: 640px)" srcset="/assets/shot/agents-dark-narrow.webp" width="1160" height="1616">
+<source media="(prefers-color-scheme: light)" srcset="/assets/shot/agents-light.webp" width="2096" height="1520">
+<img src="/assets/shot/agents-dark.webp" width="2096" height="1520" alt="Two subagents in the sidebar, one still working and one finished and open, with its state, steps, tokens and task." loading="lazy">
+</picture>
+</figure>
+</section>
+
+<section class="band last">
+<h2>Try it</h2>
+<div class="install">
+<div class="pick" role="group" aria-label="Your system"><button type="button" data-os="unix">Linux and macOS</button><button type="button" data-os="windows">Windows</button></div>
+<p class="line" data-for="unix"><code>curl -fsSL https://zunk.dev/install.sh | sh</code><button type="button" class="copy">Copy</button></p>
+<p class="line" data-for="windows"><code>irm https://zunk.dev/install.ps1 | iex</code><button type="button" class="copy">Copy</button></p>
+</div>
+</section>

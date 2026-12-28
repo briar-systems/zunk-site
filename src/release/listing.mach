@@ -1,0 +1,176 @@
+# a release's SHA256SUMS, which lists all the site has to know about it
+#
+# each line is a file's digest, two spaces and its name. an archive is named
+# zunk-<version>-<system>-<architecture> with .tar.gz or .zip at the end, so
+# the version and what each archive is for are read from the names.
+
+use site.text;
+use std.types.bool.bool;
+use std.types.bool.false;
+use std.types.bool.true;
+use std.types.size.usize;
+use std.types.string.str;
+use std.types.view;
+
+val DIGEST_BYTES: usize = 64;
+val PREFIX:       str   = "zunk-";
+
+# one archive of a release
+pub rec Archive {
+    name:    view.View;
+    digest:  view.View;
+    version: view.View;
+    # the system and the architecture, as linux-x86_64
+    target: view.View;
+}
+
+# part of a text
+fun slice(value: view.View, from: usize, to: usize) view.View {
+    ret view.view(?value.data[from], to - from);
+}
+
+fun starts(value: view.View, head: view.View) bool {
+    ret value.len >= head.len && text.same(slice(value, 0, head.len), head);
+}
+
+fun ends(value: view.View, tail: view.View) bool {
+    ret value.len >= tail.len && text.same(slice(value, value.len - tail.len, value.len), tail);
+}
+
+fun is_hex(c: u8) bool {
+    ret (c >= '0' && c <= '9') || (c >= 'a' && c <= 'f');
+}
+
+# what a name may be made of, so that one can stand in an address as it is
+fun is_plain(c: u8) bool {
+    ret (c >= '0' && c <= '9') || (c >= 'a' && c <= 'z') || c == '.' || c == '-' || c == '_';
+}
+
+# the name without .tar.gz or .zip, empty when it ends otherwise
+fun stem(name: view.View) view.View {
+    val tar: view.View = text.text(".tar.gz");
+    val zip: view.View = text.text(".zip");
+    if (ends(name, tar)) { ret slice(name, 0, name.len - tar.len); }
+    if (ends(name, zip)) { ret slice(name, 0, name.len - zip.len); }
+    ret slice(name, 0, 0);
+}
+
+# read one line into an archive
+# ---
+# line:   the line, without its end
+# output: where the archive goes
+# ret:    whether the line is one of an archive
+fun archive(line: view.View, output: *Archive) bool {
+    if (line.len < DIGEST_BYTES + 3) { ret false; }
+    var i: usize = 0;
+    for (i < DIGEST_BYTES) {
+        if (!is_hex(line.data[i]::u8)) { ret false; }
+        i = i + 1;
+    }
+    # a space, then another or the * of a binary file
+    if (line.data[i] != ' ' || (line.data[i + 1] != ' ' && line.data[i + 1] != '*')) { ret false; }
+    output.digest = slice(line, 0, DIGEST_BYTES);
+    output.name   = slice(line, DIGEST_BYTES + 2, line.len);
+    i             = 0;
+    for (i < output.name.len) {
+        if (!is_plain(output.name.data[i]::u8)) { ret false; }
+        i = i + 1;
+    }
+
+    val head:  view.View = text.text(PREFIX);
+    val whole: view.View = stem(output.name);
+    if (!starts(whole, head)) { ret false; }
+
+    # the target is what follows the second dash from the end
+    var at:     usize = whole.len;
+    var dashes: usize = 0;
+    for (at > head.len && dashes < 2) {
+        at = at - 1;
+        if (whole.data[at] == '-') { dashes = dashes + 1; }
+    }
+    if (dashes < 2 || at == head.len) { ret false; }
+    output.version = slice(whole, head.len, at);
+    output.target  = slice(whole, at + 1, whole.len);
+    ret true;
+}
+
+# read the next archive of a listing
+# ---
+# listing: the text of a SHA256SUMS that is_valid took
+# at:      where to go on, 0 to begin
+# output:  where the archive goes
+# ret:     false at the end
+pub fun next(listing: view.View, at: *usize, output: *Archive) bool {
+    for (@at < listing.len) {
+        val from: usize = @at;
+        var to:   usize = from;
+        for (to < listing.len && listing.data[to] != '\n') { to = to + 1; }
+        @at = to + 1;
+        if (archive(slice(listing, from, to), output)) { ret true; }
+    }
+    ret false;
+}
+
+# whether a text lists a release: archives and nothing else, all of one version
+# ---
+# listing: the text
+# ret:     whether it does
+pub fun is_valid(listing: view.View) bool {
+    var version: view.View = view.view(nil, 0);
+    var count:   usize     = 0;
+    var from:    usize     = 0;
+    for (from < listing.len) {
+        var to: usize = from;
+        for (to < listing.len && listing.data[to] != '\n') { to = to + 1; }
+        var one: Archive;
+        if (!archive(slice(listing, from, to), ?one)) { ret false; }
+        if (count == 0)                               { version = one.version; }
+        or (!text.same(version, one.version))         { ret false; }
+        count = count + 1;
+        from  = to + 1;
+    }
+    ret count != 0;
+}
+
+# the version of the release
+# ---
+# listing: the text of a SHA256SUMS that is_valid took
+# ret:     the version, as 0.1.0
+pub fun version(listing: view.View) view.View {
+    var at:  usize = 0;
+    var one: Archive;
+    if (!next(listing, ?at, ?one)) { ret view.view(nil, 0); }
+    ret one.version;
+}
+
+#[testing]
+val SAMPLE: str =
+    \\0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef  zunk-0.2.0-rc.1-linux-x86_64.tar.gz
+    \\fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210  zunk-0.2.0-rc.1-windows-aarch64.zip
+    \\
+;
+
+test listing__reads_every_archive {
+    val sample: view.View = text.text(SAMPLE);
+    if (!is_valid(sample))                                    { ret 1; }
+    if (!text.same(version(sample), text.text("0.2.0-rc.1"))) { ret 2; }
+    var at:  usize = 0;
+    var one: Archive;
+    if (!next(sample, ?at, ?one))                                               { ret 3; }
+    if (!text.same(one.target, text.text("linux-x86_64")))                      { ret 4; }
+    if (one.digest.data[1] != '1')                                              { ret 5; }
+    if (!next(sample, ?at, ?one))                                               { ret 6; }
+    if (!text.same(one.target, text.text("windows-aarch64")))                   { ret 7; }
+    if (!text.same(one.name, text.text("zunk-0.2.0-rc.1-windows-aarch64.zip"))) { ret 8; }
+    if (next(sample, ?at, ?one))                                                { ret 9; }
+}
+
+test listing__refuses_what_is_no_release {
+    if (is_valid(text.text("")))            { ret 1; }
+    if (is_valid(text.text("Not Found\n"))) { ret 2; }
+    # an unfinished digest, a name that would leave its place in a page, and two versions at once
+    if (is_valid(text.text("0123  zunk-0.1.0-linux-x86_64.tar.gz\n")))                                                                                                                                                         { ret 3; }
+    if (is_valid(text.text("0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef  zunk-0.1.0-linux-<b>.zip\n")))                                                                                                   { ret 4; }
+    if (is_valid(text.text("0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef  zunk-0.1.0-linux-x86_64.zip\n0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef  zunk-0.2.0-linux-x86_64.zip\n"))) { ret 5; }
+    if (is_valid(text.text("0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef  zunk-linux-x86_64.zip\n")))                                                                                                      { ret 6; }
+}

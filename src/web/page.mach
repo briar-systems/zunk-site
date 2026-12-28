@@ -1,0 +1,213 @@
+# the pages, and how one is written
+#
+# a page is a row of PAGES and a file beside this one with what is between the
+# header and the footer. layout.html is around all of them, and around the
+# docs too, which .github/scripts/build.js writes with the same names.
+#
+# a name in double braces stands for a value:
+#
+#     {{title}} {{about}} {{path}}   what the page's row says
+#     {{current:NAME}}               marks the header's link to the page NAME
+#     {{body}}                       the page's file
+#     {{version}}                    the latest release with a v, or nothing before the first
+#     {{archives}}                   the rows of the latest release's archives
+
+use site.release.listing;
+use site.text;
+use std.types.bool.bool;
+use std.types.bool.false;
+use std.types.bool.true;
+use std.types.char.char;
+use std.types.size.usize;
+use std.types.string.str;
+use std.types.view;
+
+#[embed("layout.html")]
+val LAYOUT:     [_]u8;
+#[embed("home.html")]
+val HOME:       [_]u8;
+#[embed("extensions.html")]
+val EXTENSIONS: [_]u8;
+#[embed("control.html")]
+val CONTROL:    [_]u8;
+#[embed("models.html")]
+val MODELS:     [_]u8;
+#[embed("download.html")]
+val DOWNLOAD:   [_]u8;
+
+# where a release's files are, before the tag and the name
+val FILES: str = "https://github.com/briar-systems/zunk/releases/download/v";
+
+pub rec Page {
+    # what {{current:NAME}} goes by
+    name: str;
+    # where it is, with a slash at the end
+    path:  str;
+    title: str;
+    # one or two sentences for search results and previews
+    about: str;
+    text:  *u8;
+    len:   usize;
+}
+
+pub val PAGE_COUNT: usize            = 5;
+pub val PAGES:      [PAGE_COUNT]Page = [PAGE_COUNT]Page{
+    Page{name: "home", path: "/", title: "zunk: a coding agent you can take apart",
+        about: "zunk is a coding agent for the terminal, made of extensions you can read, change and replace. One small program for Linux, macOS and Windows.",
+        text:  ?HOME[0], len: $length_of(HOME)},
+    Page{name: "extensions", path: "/extensions/", title: "Extensions - zunk",
+        about: "The agent loop, the tools, the prompts and the interface of zunk are extensions. Replace any of them, or add your own with a folder of two files.",
+        text:  ?EXTENSIONS[0], len: $length_of(EXTENSIONS)},
+    Page{name: "control", path: "/control/", title: "Control - zunk",
+        about: "See exactly what zunk sends to the model, approve the commands it runs, and undo its file changes.",
+        text:  ?CONTROL[0], len: $length_of(CONTROL)},
+    Page{name: "models", path: "/models/", title: "Models and usage - zunk",
+        about: "Use zunk with a ChatGPT plan, an API key or a model on your own machine, and see how much every turn uses.",
+        text:  ?MODELS[0], len: $length_of(MODELS)},
+    Page{name: "download", path: "/download/", title: "Download - zunk",
+        about: "Install zunk on Linux, macOS or Windows with one command, or download the latest release and check it yourself.",
+        text:  ?DOWNLOAD[0], len: $length_of(DOWNLOAD)},
+};
+
+# write the release's version, with the v of its tag
+fun put_version(b: *text.Buf, release: view.View) {
+    if (release.len == 0) { ret; }
+    text.put_byte(b, 'v');
+    text.put_html(b, listing.version(release));
+}
+
+# the name people know a target by, or the target itself when it is a new one
+fun target_name(target: view.View) view.View {
+    if (text.same(target, text.text("linux-x86_64")))    { ret text.text("Linux, x86-64"); }
+    if (text.same(target, text.text("linux-aarch64")))   { ret text.text("Linux, ARM64"); }
+    if (text.same(target, text.text("darwin-aarch64")))  { ret text.text("macOS, Apple silicon"); }
+    if (text.same(target, text.text("darwin-x86_64")))   { ret text.text("macOS, Intel"); }
+    if (text.same(target, text.text("windows-x86_64")))  { ret text.text("Windows, x86-64"); }
+    if (text.same(target, text.text("windows-aarch64"))) { ret text.text("Windows, ARM64"); }
+    ret target;
+}
+
+# write a table row for each archive of the release
+fun put_archives(b: *text.Buf, release: view.View) {
+    if (release.len == 0) {
+        text.put_str(b, "<tr><td colspan=\"3\">The list of files is not available right now. They are all on <a href=\"https://github.com/briar-systems/zunk/releases\">GitHub</a>.</td></tr>\n");
+        ret;
+    }
+    var at:  usize = 0;
+    var one: listing.Archive;
+    for (listing.next(release, ?at, ?one)) {
+        text.put_str(b, "<tr><th scope=\"row\">");
+        text.put_html(b, target_name(one.target));
+        text.put_str(b, "</th><td><a href=\"");
+        text.put_str(b, FILES);
+        text.put_html(b, one.version);
+        text.put_byte(b, '/');
+        text.put_html(b, one.name);
+        text.put_str(b, "\">");
+        text.put_html(b, one.name);
+        text.put_str(b, "</a></td><td><code class=\"digest\">");
+        text.put_html(b, one.digest);
+        text.put_str(b, "</code></td></tr>\n");
+    }
+}
+
+# write what a name in double braces stands for
+fun put_value(b: *text.Buf, page: *Page, release: view.View, name: view.View) {
+    if (text.same(name, text.text("title"))) {
+        text.put_html(b, text.text(page.title));
+        ret;
+    }
+    if (text.same(name, text.text("about"))) {
+        text.put_html(b, text.text(page.about));
+        ret;
+    }
+    if (text.same(name, text.text("path"))) {
+        text.put_html(b, text.text(page.path));
+        ret;
+    }
+    if (text.same(name, text.text("body"))) {
+        put_template(b, page, release, page.text, page.len);
+        ret;
+    }
+    if (text.same(name, text.text("version"))) {
+        put_version(b, release);
+        ret;
+    }
+    if (text.same(name, text.text("archives"))) {
+        put_archives(b, release);
+        ret;
+    }
+
+    val current: view.View = text.text("current:");
+    if (name.len > current.len && text.same(view.view(name.data, current.len), current)
+        && text.same(view.view(?name.data[current.len], name.len - current.len), text.text(page.name))) {
+        text.put_str(b, " aria-current=\"page\"");
+    }
+}
+
+# write a template with the values its names stand for
+fun put_template(b: *text.Buf, page: *Page, release: view.View, data: *u8, len: usize) {
+    var i: usize = 0;
+    for (i < len) {
+        if (data[i] == '{' && i + 1 < len && data[i + 1] == '{') {
+            val from: usize = i + 2;
+            var to:   usize = from;
+            for (to + 1 < len && !(data[to] == '}' && data[to + 1] == '}')) { to = to + 1; }
+            put_value(b, page, release, view.view((?data[from])::*char, to - from));
+            i = to + 2;
+            cnt;
+        }
+        text.put_byte(b, data[i]);
+        i = i + 1;
+    }
+}
+
+# write a page
+# ---
+# b:       where it goes
+# page:    the page
+# release: the latest release's listing, empty when it is not known
+pub fun render(b: *text.Buf, page: *Page, release: view.View) {
+    put_template(b, page, release, ?LAYOUT[0], $length_of(LAYOUT));
+}
+
+#[testing]
+fun contains(b: *text.Buf, part: str) bool {
+    val whole: view.View = text.written(b);
+    val piece: view.View = text.text(part);
+    var i:     usize     = 0;
+    for (i + piece.len <= whole.len) {
+        if (text.same(view.view(?whole.data[i], piece.len), piece)) { ret true; }
+        i = i + 1;
+    }
+    ret false;
+}
+
+#[testing]
+var test_page: [131072]u8;
+
+test page__every_page_is_whole {
+    val release: view.View = text.text("0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef  zunk-0.1.0-linux-x86_64.tar.gz\n");
+    var i:       usize     = 0;
+    for (i < PAGE_COUNT) {
+        var b: text.Buf = text.buf(?test_page[0], $length_of(test_page));
+        render(?b, ?PAGES[i], release);
+        if (!text.fits(?b))                                   { ret 1; }
+        if (contains(?b, "{{") || contains(?b, "}}"))         { ret 2; }
+        if (!contains(?b, "</html>"))                         { ret 3; }
+        if (!contains(?b, PAGES[i].title))                    { ret 4; }
+        if (i != 0 && !contains(?b, "aria-current=\"page\"")) { ret 5; }
+        i = i + 1;
+    }
+}
+
+test page__shows_the_release {
+    val release: view.View = text.text("0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef  zunk-0.1.0-darwin-aarch64.tar.gz\n");
+    var b:       text.Buf  = text.buf(?test_page[0], $length_of(test_page));
+    render(?b, ?PAGES[4], release);
+    if (!contains(?b, "macOS, Apple silicon"))                                       { ret 1; }
+    if (!contains(?b, "/releases/download/v0.1.0/zunk-0.1.0-darwin-aarch64.tar.gz")) { ret 2; }
+    b = text.buf(?test_page[0], $length_of(test_page));
+    render(?b, ?PAGES[4], view.view(nil, 0));
+    if (!contains(?b, "not available right now")) { ret 3; }
+}

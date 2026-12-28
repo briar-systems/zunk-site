@@ -1,0 +1,67 @@
+# a provider whose one model says what scene.mevl has for it, so the pictures are the same each time
+#
+# only the words are written ahead. the tools it calls run, and what they return is real.
+
+use scene
+use std.text
+use zunk.journal
+use zunk.provider
+use zunk.session
+
+# how many characters are about one token
+var TOKEN_CHARS: int = 4
+
+# how many tokens the model can take
+var WINDOW_TOKENS: int = 32000
+
+# count the calls made so far, for their ids
+var call_count: int = 0
+
+# answer with the next step of the scene the last message of a person begins
+# ---
+# asked: { model, system, messages, tools }
+# ret:   { text, calls, model, usage }
+fun coder_answer(asked: any) any do
+    var size: int = "{asked.system}{asked.tools}".len
+    var said: str = ""
+    var step: int = 1
+    for message in asked.messages as []any do
+        size = size + "{message}".len
+        if message.role == "user" do
+            said = "{message.text}"
+            step = 1
+        end
+        or message.role == "assistant" do
+            step = step + 1
+        end
+    end
+
+    var now: any = scene.step_find(said, step)
+    if now.wait != nil do
+        session.sleep(now.wait)
+    end
+    if now.text != "" do
+        journal.tell("message.part", { text: now.text })
+    end
+
+    var calls: []any = []
+    for one in (now.calls or []) as []any do
+        call_count = call_count + 1
+        calls.push({ id: "call-{call_count}", name: one.name, input: one.input })
+    end
+    var input: int = size // TOKEN_CHARS
+    var usage: any = { input: input, cached: input * 4 // 5, output: ("{now}".len) // TOKEN_CHARS, window: WINDOW_TOKENS }
+    ret { text: now.text, calls: calls, model: asked.model, usage: usage }
+end
+
+# list the one model
+# ---
+# ret: { models }
+fun coder_models() any do
+    ret { models: [{ name: "coder", window: WINDOW_TOKENS }] }
+end
+
+provider.add(provider.provider{
+    name: "local", title: "Local", about: "A model on this machine", billing: "free",
+    is_open: true, models: coder_models, answer: coder_answer
+})

@@ -1,0 +1,216 @@
+# the site's dynamic routes
+#
+# every handler owns its response storage, taken from the request arena, which
+# the host frees when the exchange settles. a handler that reads the release
+# holds a lease on it only while it renders, never across a suspension.
+
+use hedge_task: hedge.task;
+use http.core.exchange;
+use http.core.field;
+use http.core.message;
+use http.core.method;
+use http.core.status;
+use laurel.context;
+use laurel.error;
+use laurel.handler;
+use laurel.render;
+use site.release.listing;
+use site.release.refresh;
+use site.text;
+use site.web.page;
+use A: std.allocator;
+use std.types.bool.bool;
+use std.types.bool.false;
+use std.types.bool.true;
+use std.types.char.char;
+use std.types.result.res;
+use std.types.size.usize;
+use std.types.string.str;
+use std.types.view;
+
+# what a page's route reaches. written before the workers start, read after
+pub rec Shown {
+    page:      *page.Page;
+    refresher: *refresh.Refresher;
+}
+
+rec Body {
+    media: render.Media;
+    fixed: render.Fixed;
+}
+
+# writes a response into b. it runs twice, to measure and to write, over the same release
+def Writer: fun(*text.Buf, *page.Page, view.View);
+
+fun internal(detail: str) error.AppError {
+    ret error.make(error.INTERNAL, 500, "internal server error", detail, false);
+}
+
+fun arena_of(request_context: *context.Context) *A.Allocator {
+    ret request_context.alloc;
+}
+
+fun add(request_context: *context.Context, name: str, value: view.View) bool {
+    val response: *message.Response = context.response(request_context);
+    ret response != nil && message.add_field(response, field.Field{name: text.text(name),
+        value: value, sensitive: false}) == field.ADD_OK;
+}
+
+fun is_head(request_context: *context.Context) bool {
+    val request: *message.Request = context.request(request_context);
+    ret request != nil && request.method.kind == method.HEAD;
+}
+
+# a HEAD response carries the type and length the GET would, and no body
+fun respond_head(request_context: *context.Context, code: status.Status, media: str,
+    length: usize) handler.Result {
+    var b:    text.Buf = text.measure();
+    var pass: u8       = 0;
+    for (pass < 2) {
+        text.put_str(?b, media);
+        text.put_str(?b, "; charset=utf-8");
+        text.put_u64(?b, length::u64);
+        if (pass == 0 && !arena_text(request_context, ?b)) {
+            ret handler.fail(internal("storage was refused"));
+        }
+        pass = pass + 1;
+    }
+    val both:  view.View = text.written(?b);
+    val typed: usize     = text.text(media).len + 15;
+    if (!add(request_context, "content-type", view.view(both.data, typed))
+        || !add(request_context, "content-length",
+        view.view(?both.data[typed], both.len - typed))) {
+        ret handler.fail(internal("the head could not be set"));
+    }
+    ret bodyless(request_context, code);
+}
+
+# answer `content` as `media` with status `code`. the bytes must live until
+# the exchange settles, which arena bytes and static text do
+fun respond(request_context: *context.Context, code: status.Status, media: str,
+    content: view.View) handler.Result {
+    if (is_head(request_context)) {
+        ret respond_head(request_context, code, media, content.len);
+    }
+    val arena: *A.Allocator = arena_of(request_context);
+    if (arena == nil) { ret handler.fail(internal("request arena is unavailable")); }
+    val allocated: res[*Body, A.Error] = A.zallocate[Body](arena, 1);
+    if (sel allocated.err) { ret handler.fail(internal("response storage was refused")); }
+    val holder:   *Body              = allocated.ok;
+    val response: *message.Response  = context.response(request_context);
+    val bound:    *exchange.Exchange = context.exchange_ref(request_context);
+    if (response == nil || bound == nil
+        || !render.init_media(?holder.media, text.text(media), text.text("utf-8"))
+        || !render.init_fixed(?holder.fixed, content, response.generation, bound.limits,
+        ?response.trailers, context.cancellation(request_context))) {
+        ret handler.fail(internal("response installation failed"));
+    }
+    if (render.respond_with_limits(request_context, code, ?holder.media,
+        render.fixed_body(?holder.fixed), bound.limits) != render.RESPOND_OK) {
+        ret handler.fail(internal("response installation failed"));
+    }
+    ret handler.respond();
+}
+
+# answer `code` with no body, as a 304 must
+fun bodyless(request_context: *context.Context, code: status.Status) handler.Result {
+    val response: *message.Response = context.response(request_context);
+    if (response == nil || message.set_status(response, code) != message.RESPONSE_OK) {
+        ret handler.fail(internal("the status could not be set"));
+    }
+    ret handler.respond();
+}
+
+fun arena_text(request_context: *context.Context, b: *text.Buf) bool {
+    val allocated: res[*u8, A.Error] = A.allocate[u8](arena_of(request_context), b.len + 1);
+    if (sel allocated.err) { ret false; }
+    @b = text.buf(allocated.ok, b.len + 1);
+    ret true;
+}
+
+# answer with what a writer makes of the latest release
+# ---
+# media: the media type
+# cache: the cache-control header
+# ret:   the response
+fun respond_with(ctx: ptr, request_context: *context.Context, write: Writer, media: str, cache: str)
+    handler.Result {
+    val shown: *Shown = ctx::*Shown;
+    if (shown == nil) { ret handler.fail(internal("handler state is missing")); }
+    var release: view.View = view.view(nil, 0);
+    var lease:   hedge_task.Lease;
+    val leased:  bool      = refresh.read(shown.refresher, ?lease);
+    if (leased) { release = view.view(lease.data::*char, lease.len); }
+
+    var b: text.Buf = text.measure();
+    write(?b, shown.page, release);
+    val made: bool = arena_text(request_context, ?b);
+    if (made)                    { write(?b, shown.page, release); }
+    if (leased)                  { refresh.release(shown.refresher, ?lease); }
+    if (!made || !text.fits(?b)) { ret handler.fail(internal("page storage was refused")); }
+    if (!add(request_context, "cache-control", text.text(cache))) {
+        ret handler.fail(internal("the caching could not be set"));
+    }
+    ret respond(request_context, 200, media, text.written(?b));
+}
+
+# GET a page of the site
+pub fun show(ctx: ptr, request_context: *context.Context, slot: *ptr) handler.Result {
+    @slot = nil;
+    ret respond_with(ctx, request_context, page.render, "text/html", "no-cache");
+}
+
+# GET a page's path without its last slash
+pub fun moved(ctx: ptr, request_context: *context.Context, slot: *ptr) handler.Result {
+    @slot = nil;
+    val shown: *Shown = ctx::*Shown;
+    if (shown == nil) { ret handler.fail(internal("handler state is missing")); }
+    if (!add(request_context, "location", text.text(shown.page.path))) {
+        ret handler.fail(internal("the location could not be set"));
+    }
+    ret respond(request_context, 301, "text/plain", view.view(nil, 0));
+}
+
+fun put_json(b: *text.Buf, shown: *page.Page, release: view.View) {
+    if (release.len == 0) {
+        text.put_str(b, "{\"version\":null}\n");
+        ret;
+    }
+    text.put_str(b, "{\"version\":\"");
+    text.put(b, listing.version(release));
+    text.put_str(b, "\",\"files\":[");
+    var at:    usize = 0;
+    var one:   listing.Archive;
+    var count: usize = 0;
+    for (listing.next(release, ?at, ?one)) {
+        if (count != 0) { text.put_byte(b, ','); }
+        text.put_str(b, "{\"target\":\"");
+        text.put(b, one.target);
+        text.put_str(b, "\",\"name\":\"");
+        text.put(b, one.name);
+        text.put_str(b, "\",\"sha256\":\"");
+        text.put(b, one.digest);
+        text.put_str(b, "\"}");
+        count = count + 1;
+    }
+    text.put_str(b, "]}\n");
+}
+
+# GET /release.json: the latest release and its files. a listing holds no character json escapes
+pub fun release_json(ctx: ptr, request_context: *context.Context, slot: *ptr) handler.Result {
+    @slot = nil;
+    ret respond_with(ctx, request_context, put_json, "application/json", "no-cache");
+}
+
+fun put_health(b: *text.Buf, shown: *page.Page, release: view.View) {
+    text.put_str(b, "ok\nzunk_version ");
+    if (release.len == 0) { text.put_str(b, "none"); }
+    or                    { text.put(b, listing.version(release)); }
+    text.put_byte(b, '\n');
+}
+
+# GET /healthz: that the server runs, and which release it knows
+pub fun health(ctx: ptr, request_context: *context.Context, slot: *ptr) handler.Result {
+    @slot = nil;
+    ret respond_with(ctx, request_context, put_health, "text/plain", "no-store");
+}

@@ -1,0 +1,20 @@
+# a turn that fails leaves the project as it was
+#
+# this provides loop, so it is what zunk calls, and calls loop itself, which reaches the loop
+# it took the role from.
+
+use zunk.role
+
+# the loop role
+# ---
+# request: { text }
+# ret:     what the loop below returned
+fun turn_take(request: any) any do
+    var result: any = role.call("loop", request)
+    if result.ended == "failed" do
+        role.call("command.undo")
+    end
+    ret result
+end
+
+role.provide("loop", turn_take)

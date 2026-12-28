@@ -1,0 +1,50 @@
+name: CI
+
+on:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  # the image builds the server, generates the docs and runs the tests of both, so what is
+  # checked here is what is deployed
+  container:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: build
+        run: docker build -t site .
+
+      - name: serve
+        run: |
+          set -eu
+          docker run -d --name site -p 8080:8080 site
+          ok() { curl -fsS --retry 10 --retry-connrefused --retry-delay 1 -o /dev/null -w "%{http_code} $1\n" "http://127.0.0.1:8080$1"; }
+          for path in /healthz / /extensions/ /control/ /models/ /download/ /docs/ /docs/extensions.html /install.sh /install.ps1 /assets/site.css /sitemap.xml; do
+            ok "$path"
+          done
+          [ "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8080/none)" = 404 ]
+          docker logs site
+
+  # the installers' own addresses are read from the scripts, so this checks what they fetch
+  installers:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: the forwarders lead somewhere
+        run: |
+          set -eu
+          for f in public/install.sh public/install.ps1; do
+            url=$(grep -oE "https://[^\"' ]+" "$f" | head -n1)
+            echo "$f -> $url"
+            curl -fsSIL --retry 5 -o /dev/null "$url"
+          done
