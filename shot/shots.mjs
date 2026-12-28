@@ -17,14 +17,14 @@ async function change(t) {
 async function narrow(t) {
     await change(t)
     await t.click("tidepool/worker.py  +")
-    await t.see("- MAX_TRIES")
+    await t.see("+MAX_WAIT")
 }
 
 /** The finished turn, with one edit and the tests opened. */
 async function hero(t) {
     await change(t)
     await t.click("tidepool/worker.py  +")
-    await t.see("- MAX_TRIES")
+    await t.see("+MAX_WAIT")
     await t.click("python3 -m unittest  5")
     await t.see("Ran 6 tests")
 }
@@ -76,13 +76,14 @@ async function agents(t) {
 }
 
 // the first picture of the site is larger than the others, and in a narrow window both are the same
-const HERO = [124, 38]
+const HERO = [124, 41]
 const WIDE = [112, 30]
 const NARROW = [60, 32]
+const HERO_NARROW = [60, 38]
 
 // what is shown, and for a narrow window what is done there instead, where the sidebar is hidden
 const SCENES = [
-    { name: "hero", size: HERO, play: hero, narrow: narrow },
+    { name: "hero", size: HERO, play: hero, narrow: narrow, narrow_size: HERO_NARROW },
     { name: "approve", size: WIDE, play: approve },
     { name: "changes", size: WIDE, play: changes },
     { name: "context", size: WIDE, play: context },
@@ -91,7 +92,7 @@ const SCENES = [
 ]
 
 // every scene in both themes, for a wide and a narrow page
-export const SHOTS = SCENES.flatMap(({ name, size, play, narrow }) => ["dark", "light"].flatMap((theme) => [
+export const SHOTS = SCENES.flatMap(({ name, size, play, narrow, narrow_size }) => ["dark", "light"].flatMap((theme) => [
     { name: `${name}-${theme}`, theme, size, play },
-    { name: `${name}-${theme}-narrow`, theme, size: NARROW, play: narrow ?? play },
+    { name: `${name}-${theme}-narrow`, theme, size: narrow_size ?? NARROW, play: narrow ?? play },
 ]))
