@@ -21,6 +21,7 @@ const DOCS = [
   { file: "extensions.md", to: "extensions.html", name: "Writing extensions", about: "How to write a zunk extension: the manifest, permissions, modules, roles, views and pages." },
   { file: "lsp.md", to: "languages.html", name: "Language servers", about: "Errors, definitions and symbols from language servers, and extensions for ten languages." },
   { file: "skills.md", to: "skills.html", name: "Skills", about: "How zunk finds SKILL.md files and loads them on demand." },
+  { file: "notes.md", to: "notes.html", name: "Project notes", about: "How to save, review and manage notes across sessions of a project." },
   { file: "mcp.md", to: "mcp.html", name: "MCP servers", about: "How to connect zunk to MCP servers over stdio or HTTP." },
   { file: "architecture.md", to: "architecture.html", name: "Architecture", about: "How zunk works inside: the journal, extensions, roles, permissions and models." },
 ];
