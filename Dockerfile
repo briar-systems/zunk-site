@@ -17,9 +17,11 @@ RUN apt-get update \
 
 FROM base AS build
 WORKDIR /src
+# pin the toolchain so fresh builds need no release-list API request
+ENV MACH_VERSION=8.27.2
+RUN curl -fsSL --retry 5 -o /opt/install.sh "https://raw.githubusercontent.com/briar-systems/mach/v${MACH_VERSION}/dist/install.sh" \
+    && MACH_INSTALL_DIR=/usr/local/bin sh /opt/install.sh
 COPY mach.toml ./
-RUN curl -fsSL --retry 5 -o /opt/install.sh https://raw.githubusercontent.com/briar-systems/mach/main/dist/install.sh \
-    && MACH_VERSION="$(sed -n 's/^mach *= *"\(.*\)"$/\1/p' mach.toml)" MACH_INSTALL_DIR=/usr/local/bin sh /opt/install.sh
 RUN mach dep pull . && mach dep verify .
 COPY src src
 RUN mach build . --profile release \
