@@ -1,17 +1,17 @@
 <section class="hero">
 <div>
 <img class="word" src="/assets/word.svg" width="360" height="120" alt="zunk in black pixel lettering on red, green, blue and yellow tiles">
-<h1>The coding agent you can take apart.</h1>
-<p class="lead">Run zunk in your terminal with the model you choose. The prompts, tools and interface are all extensions you can read, change or replace.</p>
+<h1>A coding agent for your terminal.</h1>
+<p class="lead">Ask zunk to fix a bug or add a test. Its tools, terminal interface and agent loop are extensions you can edit or replace.</p>
 {{install}}
-<p class="links"><a href="/docs/">Read the guide <span aria-hidden="true">→</span></a><a href="/download/">Other downloads <span class="version">{{version}}</span></a></p>
+<p class="links"><a href="/docs/">Read the guide <span aria-hidden="true">→</span></a><a href="/download/">Downloads <span class="version">{{version}}</span></a></p>
 </div>
 <figure class="shot">
 <a href="/assets/shot/hero-dark.webp">
 <span class="caption"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M2 3l5 5-5 5M8 13h6"/></svg>tidepool / worker.py<span>Full size ↗</span></span>
 <picture>
 <source media="(max-width: 640px)" srcset="/assets/shot/hero-dark-narrow.webp" width="1160" height="1904">
-<img src="/assets/shot/hero-dark.webp" width="2312" height="2048" alt="A finished turn in zunk: a request, the files read, a diff of worker.py, passing tests and a short answer, with context, usage, check and changed files in the sidebar." fetchpriority="high">
+<img src="/assets/shot/hero-dark.webp" width="2312" height="2048" alt="zunk shows a change to the retry delay in worker.py and the results of six passing tests." fetchpriority="high">
 </picture>
 </a>
 </figure>
@@ -20,56 +20,56 @@
 <section class="band explorer" id="parts">
 <div class="say">
 <p class="label">Built-in extensions</p>
-<h2>Take it apart.</h2>
-<p>The core records the session, enforces permissions and connects extensions. Everything else, from the agent loop to the terminal, is a part you can switch off, rewrite or replace.</p>
+<h2>Edit a built-in extension</h2>
+<p>Each extension ships with its source. Run <code>zunk eject</code>, edit the copy and set its path in <code>zunk.toml</code>.</p>
 <p><code>git</code>, <code>github</code>, <code>lsp</code>, <code>mcp</code> and <code>notes</code> are off by default.</p>
 <p class="more"><a href="/extensions/">How extensions work</a></p>
 </div>
 <div class="parts">
-<h3>The agent</h3>
+<h3>Agent</h3>
 <ul>
-<li><button type="button" data-part="loop" data-about="Sends your message to the model, runs the tools it asks for, and repeats until it is done">loop</button></li>
-<li><button type="button" data-part="context" data-about="Puts together what is sent to the model: the prompt, your instructions, the tools and the conversation">context</button></li>
-<li><button type="button" data-part="compact" data-about="Shortens a long conversation before it no longer fits">compact</button></li>
-<li><button type="button" data-part="summary" data-about="Has the model write the summary that takes the place of older messages">summary</button></li>
-<li><button type="button" data-part="agents" data-about="Lets the model hand tasks to subagents">agents</button></li>
-<li><button type="button" data-part="skills" data-about="Finds SKILL.md files and loads them when the model needs them">skills</button></li>
-<li><button type="button" data-part="notes" data-about="Remembers notes you approved across the sessions of a project">notes</button></li>
-<li><button type="button" data-part="tasks" data-about="Keeps the model&#x27;s list of what is left to do">tasks</button></li>
-<li><button type="button" data-part="check" data-about="Runs your tests, or another command, after changes">check</button></li>
+<li><button type="button" data-part="loop" data-about="Sends requests to the model, runs the tools it calls and sends back the results">loop</button></li>
+<li><button type="button" data-part="context" data-about="Combines the system prompt, instructions, tools and conversation for each request">context</button></li>
+<li><button type="button" data-part="compact" data-about="Checks when the conversation needs a summary">compact</button></li>
+<li><button type="button" data-part="summary" data-about="Asks the model to summarize older messages">summary</button></li>
+<li><button type="button" data-part="agents" data-about="Lets the model assign tasks to subagents">agents</button></li>
+<li><button type="button" data-part="skills" data-about="Finds SKILL.md files and loads enabled skills on request">skills</button></li>
+<li><button type="button" data-part="notes" data-about="Saves project notes for later sessions and asks you to review model suggestions">notes</button></li>
+<li><button type="button" data-part="tasks" data-about="Tracks tasks and their status in the session">tasks</button></li>
+<li><button type="button" data-part="check" data-about="Runs the check you configure, such as make test, after file edits">check</button></li>
 </ul>
 <h3>Models</h3>
 <ul>
-<li><button type="button" data-part="models" data-about="Connects the selected model to its provider">models</button></li>
-<li><button type="button" data-part="provider" data-about="The page to sign in to providers and enter keys">provider</button></li>
-<li><button type="button" data-part="chatgpt" data-about="Uses the models of a ChatGPT plan">chatgpt</button></li>
+<li><button type="button" data-part="models" data-about="Sends requests to the provider for your chosen model">models</button></li>
+<li><button type="button" data-part="provider" data-about="Shows provider accounts, sign-in options and API key settings">provider</button></li>
+<li><button type="button" data-part="chatgpt" data-about="Connects to models on your ChatGPT plan">chatgpt</button></li>
 <li><button type="button" data-part="claude" data-about="Uses Claude models with an API key">claude</button></li>
-<li><button type="button" data-part="openai" data-about="Speaks the OpenAI API, which most other providers and local models use">openai</button></li>
-<li><button type="button" data-part="usage" data-about="Counts tokens and cost, and shows limits and your budget">usage</button></li>
+<li><button type="button" data-part="openai" data-about="Connects to OpenAI and providers with compatible APIs">openai</button></li>
+<li><button type="button" data-part="usage" data-about="Tracks token counts, costs and provider limits">usage</button></li>
 </ul>
 <h3>Tools</h3>
 <ul>
-<li><button type="button" data-part="files" data-about="Reads, searches and edits the files of the project">files</button></li>
+<li><button type="button" data-part="files" data-about="Reads, searches and edits project files">files</button></li>
 <li><button type="button" data-part="shell" data-about="Runs commands">shell</button></li>
 <li><button type="button" data-part="jobs" data-about="Keeps commands running in the background">jobs</button></li>
 <li><button type="button" data-part="web" data-about="Searches the web and reads pages">web</button></li>
-<li><button type="button" data-part="artifacts" data-about="Stores long results outside the conversation, where the model can look things up">artifacts</button></li>
-<li><button type="button" data-part="lsp" data-about="Asks language servers for errors, definitions and uses">lsp</button></li>
+<li><button type="button" data-part="artifacts" data-about="Stores long tool results so the model can search them later">artifacts</button></li>
+<li><button type="button" data-part="lsp" data-about="Looks up errors, definitions and references through language servers">lsp</button></li>
 <li><button type="button" data-part="mcp" data-about="Connects to MCP servers">mcp</button></li>
-<li><button type="button" data-part="git" data-about="Shows and follows issues, pull requests, CI and commits">git</button></li>
-<li><button type="button" data-part="github" data-about="Adds GitHub to the git extension">github</button></li>
+<li><button type="button" data-part="git" data-about="Tracks issues, pull requests, CI checks and commits">git</button></li>
+<li><button type="button" data-part="github" data-about="Connects the git extension to GitHub">github</button></li>
 </ul>
 <h3>Interface</h3>
 <ul>
-<li><button type="button" data-part="terminal" data-about="The interface: conversation, sidebar, pages and settings">terminal</button></li>
-<li><button type="button" data-part="approve" data-about="Asks before a tool runs">approve</button></li>
-<li><button type="button" data-part="undo" data-about="Takes back turns and file changes">undo</button></li>
-<li><button type="button" data-part="sessions" data-about="Keeps your sessions, and lets agents in different ones message each other">sessions</button></li>
-<li><button type="button" data-part="extensions" data-about="The page to install, review, change and remove extensions">extensions</button></li>
-<li><button type="button" data-part="doctor" data-about="Checks the configuration and says what is wrong">doctor</button></li>
+<li><button type="button" data-part="terminal" data-about="Displays the conversation, sidebar and settings in your terminal">terminal</button></li>
+<li><button type="button" data-part="approve" data-about="Applies approval rules to tool calls">approve</button></li>
+<li><button type="button" data-part="undo" data-about="Reverts turns and file edits">undo</button></li>
+<li><button type="button" data-part="sessions" data-about="Manages sessions and messages between agents in different sessions">sessions</button></li>
+<li><button type="button" data-part="extensions" data-about="Lets you review, install and remove extensions">extensions</button></li>
+<li><button type="button" data-part="doctor" data-about="Checks settings and reports problems with extensions and tools">doctor</button></li>
 </ul>
 <div class="part" aria-live="polite" aria-atomic="true">
-<p><b id="part-name">loop</b> <span id="part-about">Sends your message to the model, runs the tools it asks for, and repeats until it is done</span>.</p>
+<p><b id="part-name">loop</b> <span id="part-about">Sends requests to the model, runs the tools it calls and sends back the results</span>.</p>
 <p><code>zunk eject <span id="part-eject">loop my/loop</span></code> copies its source into your project.</p>
 </div>
 </div>
@@ -77,15 +77,15 @@
 
 <section class="band split">
 <div class="say">
-<h2>See what the model sees</h2>
-<p><code>/context</code> shows the complete system prompt, your instruction files and every tool, just as they are sent. Nothing is added behind the scenes. All of it can be edited, also for a single model.</p>
+<h2>Inspect the prompt</h2>
+<p>Open <code>/context</code> to see the system prompt, project instructions and tools available to the model. Select a tool marked “Not offered” to see why zunk left it out.</p>
 </div>
 <figure class="shot">
 <a href="/assets/shot/context-dark.webp">
 <span class="caption"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M2 3l5 5-5 5M8 13h6"/></svg>/context<span>Full size ↗</span></span>
 <picture>
 <source media="(max-width: 640px)" srcset="/assets/shot/context-dark-narrow.webp" width="1160" height="1616">
-<img src="/assets/shot/context-dark.webp" width="2096" height="1520" alt="The context page: a preview of everything sent to the model, the system prompt, the instruction files and every tool." loading="lazy">
+<img src="/assets/shot/context-dark.webp" width="2096" height="1520" alt="The /context page lists the system prompt, instruction files and tools for this session." loading="lazy">
 </picture>
 </a>
 </figure>
@@ -93,15 +93,15 @@
 
 <section class="band split turn">
 <div class="say">
-<h2>It asks before it acts</h2>
-<p>Shell commands wait for your answer. Allow one once, allow all that start the same way, or say no and tell the model why. File edits go ahead, because you can take them back. If you prefer, they ask too.</p>
+<h2>Approve shell commands</h2>
+<p>By default, zunk asks before running a shell command. You can approve it once or say no and explain why. File edits run without asking unless you change that setting.</p>
 </div>
 <figure class="shot">
 <a href="/assets/shot/approve-dark.webp">
 <span class="caption"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M2 3l5 5-5 5M8 13h6"/></svg>Shell approval<span>Full size ↗</span></span>
 <picture>
 <source media="(max-width: 640px)" srcset="/assets/shot/approve-dark-narrow.webp" width="1160" height="1616">
-<img src="/assets/shot/approve-dark.webp" width="2096" height="1520" alt="zunk asks before running a git commit: allow it once, allow this call, similar commands or the shell for the session, or refuse." loading="lazy">
+<img src="/assets/shot/approve-dark.webp" width="2096" height="1520" alt="zunk asks whether to run git commit and lists the approval options." loading="lazy">
 </picture>
 </a>
 </figure>
@@ -109,16 +109,16 @@
 
 <section class="band split">
 <div class="say">
-<h2>Take back a turn, a file or a few lines</h2>
-<p><code>/undo</code> reverts the last turn with its file changes, and <code>/rewind</code> goes back to any earlier message. <code>/changes</code> shows what was edited and reverts a file or a single passage without touching the conversation.</p>
-<p class="more"><a href="/control/">More about staying in control</a></p>
+<h2>Undo file edits</h2>
+<p>In <code>/changes</code>, review the diff and revert a file or just a few lines. To undo the last turn, type <code>/undo</code>. zunk can’t undo changes made by shell commands.</p>
+<p class="more"><a href="/control/">Permissions and undo</a></p>
 </div>
 <figure class="shot">
 <a href="/assets/shot/changes-dark.webp">
 <span class="caption"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M2 3l5 5-5 5M8 13h6"/></svg>/changes<span>Full size ↗</span></span>
 <picture>
 <source media="(max-width: 640px)" srcset="/assets/shot/changes-dark-narrow.webp" width="1160" height="1616">
-<img src="/assets/shot/changes-dark.webp" width="2096" height="1520" alt="The files changed in the session, with the diff of one open and buttons to revert the file or a single hunk." loading="lazy">
+<img src="/assets/shot/changes-dark.webp" width="2096" height="1520" alt="A file diff in /changes with options to revert one hunk or the whole file." loading="lazy">
 </picture>
 </a>
 </figure>
@@ -126,18 +126,18 @@
 
 <section class="band split turn">
 <div class="say">
-<h2>Bring your own model</h2>
-<p>Sign in with a ChatGPT plan, enter an API key, or use a model that runs on your own machine. zunk never switches to another provider on its own. It shows the tokens of every turn, and the cost where the price is known.</p>
+<h2>Choose a model</h2>
+<p>Sign in with a ChatGPT plan, enter an API key or run a model locally. Use <code>/model</code> to switch models without starting a new session.</p>
 <p class="more"><a href="/models/">Models and usage</a></p>
 </div>
 <ul class="names">
-<li>ChatGPT plan</li><li>Claude API</li><li>OpenAI API</li><li>Gemini</li><li>OpenRouter</li><li>Groq</li><li>Mistral</li><li>DeepSeek</li><li>Ollama</li><li>LM Studio</li><li>Any OpenAI-compatible API</li>
+<li>ChatGPT plan</li><li>Claude API</li><li>OpenAI API</li><li>Gemini</li><li>OpenRouter</li><li>Groq</li><li>Mistral</li><li>DeepSeek</li><li>Ollama</li><li>LM Studio</li><li>OpenAI-compatible APIs</li>
 </ul>
 </section>
 
 <section class="band last">
-<h2>Try it on something small.</h2>
-<p>One program, under 5 MB, with nothing else to install.</p>
+<h2>Start a session</h2>
+<p>After installation, run <code>zunk</code> in your project folder.</p>
 {{install}}
-<p class="note">Then run <code>zunk</code> in a project and type <code>/provider</code> to connect a model. The <a href="/docs/">guide</a> covers the rest.</p>
+<p class="note">Type <code>/provider</code> to connect a model. See the <a href="/docs/">guide</a> for commands and shortcuts.</p>
 </section>

@@ -1,20 +1,20 @@
 <section class="opening">
 <p class="label">Extensions</p>
-<h1>Everything is an extension</h1>
-<p class="lead">An extension starts with a manifest that says what it may do, and a program in <a href="https://github.com/briar-systems/mevl/blob/main/doc/language.md">mevl</a>, a small scripting language. The built-in ones work exactly like yours.</p>
+<h1>Customize the agent</h1>
+<p class="lead">Add a tool, change the sidebar or replace the agent loop. Each extension has a manifest that lists its permissions and a script written in <a href="https://github.com/briar-systems/mevl/blob/main/doc/language.md">mevl</a>.</p>
 <nav class="jump" aria-label="Extensions">
 <a href="/#parts">Built-in extensions</a>
 <a href="#languages">Language servers</a>
-<a href="#editor">Editor</a>
+<a href="#editor">mide editor</a>
 <a href="/docs/extensions.html">Write an extension</a>
 </nav>
 </section>
 
 <section class="band split code">
 <div class="say">
-<h2>Change the agent loop in nine lines</h2>
-<p>The agent loop sends your message to the model, runs the tools it asks for, and repeats that until it is done. In zunk it is a function named <code>loop</code> that an extension provides. This extension takes its place: it calls the original, and when a turn fails, it undoes the turn's file changes.</p>
-<p>What it takes over is in its manifest, so zunk can tell you before any of its code runs.</p>
+<h2>Example: undo a failed turn</h2>
+<p>The built-in <code>loop</code> extension sends requests to the model and runs the tools it calls. This example calls the original loop, then runs <code>/undo</code> if the turn fails.</p>
+<p>The <code>overrides</code> entry tells zunk which part this extension replaces. The core still checks tool permissions.</p>
 </div>
 <div class="files">
 <p class="name">main.mevl</p>
@@ -39,9 +39,9 @@ overrides = [<i>"loop"</i>]</code></pre>
 
 <section class="band split turn">
 <div class="say">
-<h2>Install from a link</h2>
-<p>There is no store and no account. An extension is installed from a folder or a git repository. zunk shows what it asks for, what it requires and which parts it takes over, and installs it once you agree.</p>
-<p>The approval covers exactly those files. If one changes later, zunk runs no tools until you have seen the difference and approved it.</p>
+<h2>Install from a folder or Git repository</h2>
+<p>Use <code>/extensions</code> or run <code>zunk install</code>. Before installing, check what the extension needs and which parts of zunk it replaces.</p>
+<p>If the files change later, open <code>/extensions</code> to review the diff. Approve the changes or restore the previous files.</p>
 <pre class="cmd"><code>zunk install https://github.com/briar-systems/zunk-ext-rust</code></pre>
 </div>
 <figure class="shot">
@@ -49,7 +49,7 @@ overrides = [<i>"loop"</i>]</code></pre>
 <span class="caption"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M2 3l5 5-5 5M8 13h6"/></svg>/extensions<span>Full size ↗</span></span>
 <picture>
 <source media="(max-width: 640px)" srcset="/assets/shot/install-dark-narrow.webp" width="1160" height="1616">
-<img src="/assets/shot/install-dark.webp" width="2096" height="1520" alt="zunk before it installs the extension atomic: where it is from, that it takes over the agent loop, that it needs no permissions, and its two files." loading="lazy">
+<img src="/assets/shot/install-dark.webp" width="2096" height="1520" alt="The install screen lists the files in atomic and shows that it overrides the agent loop." loading="lazy">
 </picture>
 </a>
 </figure>
@@ -57,8 +57,8 @@ overrides = [<i>"loop"</i>]</code></pre>
 
 <section class="band">
 <div class="say">
-<h2 id="languages">Your language</h2>
-<p>With a language extension, the model looks up errors, definitions and uses in the language server, without reading whole files. zunk asks in each project before a server starts, and says what of the project's code it runs. Install the server itself first. Each page says how.</p>
+<h2 id="languages">Language servers</h2>
+<p>Install the server listed for your language, then add its extension. The model can ask the server for errors, definitions and references. zunk asks before starting the server for the first time in each project.</p>
 </div>
 <table class="langs stack">
 <thead><tr><th scope="col">Language</th><th scope="col">Language server</th><th scope="col">Extension</th></tr></thead>
@@ -79,26 +79,26 @@ overrides = [<i>"loop"</i>]</code></pre>
 
 <section class="band">
 <div class="say">
-<h2 id="editor">Your editor</h2>
-<p>With the extension for <a href="https://github.com/briar-systems/mide">mide</a>, the model knows the file you have open and what you selected, so "fix this" is enough. In mide you see what it reads and changes. It leaves files with unsaved changes alone until you agree to save them.</p>
+<h2 id="editor">Use zunk in mide</h2>
+<p>The <a href="https://github.com/briar-systems/mide">mide</a> extension shares your current file and selection with the model. In the editor, you can follow along as zunk reads and edits files.</p>
 <pre class="cmd"><code>zunk install https://github.com/briar-systems/zunk-ext-mide</code></pre>
 </div>
 </section>
 
 <section class="band split">
 <div class="say">
-<h2>Start from what is there</h2>
-<p>To change a built-in part, eject it. This copies its source into your project and prints the lines for <code>zunk.toml</code> that make zunk use the copy.</p>
+<h2>Copy a built-in extension</h2>
+<p>This command copies the agent loop into <code>my/loop</code>. Add the settings it prints to <code>zunk.toml</code> to use your copy.</p>
 <pre class="cmd"><code>zunk eject loop my/loop</code></pre>
 </div>
 <div class="say">
-<h2>Add to the interface</h2>
-<p>An extension can bring its own section in the sidebar, a full page, commands and settings. They look and behave like the built-in ones, because those are made the same way.</p>
+<h2>Add commands and views</h2>
+<p>Extensions can add commands, settings, sidebar sections and full pages. The built-in extensions use the same API.</p>
 <p class="more"><a href="/docs/extensions.html">Write an extension</a></p>
 </div>
 </section>
 
 <section class="band last">
-<h2>Try it</h2>
+<h2>Install zunk</h2>
 {{install}}
 </section>

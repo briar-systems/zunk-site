@@ -1,21 +1,21 @@
 <section class="opening">
-<p class="label">Control</p>
-<h1>You decide what happens</h1>
-<p class="lead">An agent is only useful if you can let it work without watching every step. So zunk shows you what goes in, asks before it runs a command, and can take file changes back.</p>
+<p class="label">Permissions</p>
+<h1>Approvals and undo</h1>
+<p class="lead">By default, zunk can edit project files but asks before running shell commands. You can require approval for file edits too.</p>
 </section>
 
 <section class="band split">
 <div class="say">
-<h2>What goes in</h2>
-<p>The system prompt is one template, and <code>/context</code> shows it filled in, next to the instruction files and every tool. Change the text, switch off tools, or set different limits for a single model.</p>
-<p>Your own instructions go into <code>AGENTS.md</code>, for one project or for all of them.</p>
+<h2>Model instructions</h2>
+<p>Put project instructions in <code>AGENTS.md</code> and personal instructions in <code>~/.zunk/AGENTS.md</code>. Check <code>/context</code> to see which files zunk included and why it skipped others.</p>
+<p>You can also change the system prompt, tools and limits for a specific model.</p>
 </div>
 <figure class="shot">
 <a href="/assets/shot/context-dark.webp">
 <span class="caption"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M2 3l5 5-5 5M8 13h6"/></svg>/context<span>Full size ↗</span></span>
 <picture>
 <source media="(max-width: 640px)" srcset="/assets/shot/context-dark-narrow.webp" width="1160" height="1616">
-<img src="/assets/shot/context-dark.webp" width="2096" height="1520" alt="The context page: a preview of everything sent to the model, the system prompt, the instruction files and every tool." fetchpriority="high">
+<img src="/assets/shot/context-dark.webp" width="2096" height="1520" alt="The /context page lists the system prompt, instruction files and tools for this session." fetchpriority="high">
 </picture>
 </a>
 </figure>
@@ -23,17 +23,17 @@
 
 <section class="band split turn">
 <div class="say">
-<h2>What it may do</h2>
-<p>Shell commands ask first. File edits don't, because they can be undone, but you can make them ask too.</p>
-<p>An approval covers one call, commands that start the same way, or a tool for the rest of the session. Allowing commands by how they start never covers ones that chain others, use variables or write to files. <code>/approve</code> lists what you have allowed and takes it back.</p>
-<p>Characters a terminal would hide are spelled out in every question.</p>
+<h2>Shell approvals</h2>
+<p>Review the command before it runs. Approve it once, refuse it or allow similar commands for the rest of the session.</p>
+<p>For example, you can allow commands that start with <code>git status</code>. That rule excludes commands that chain other commands, use variables or redirect output to a file.</p>
+<p>You can also allow a whole tool for the session. Use <code>/approve</code> to review or revoke permissions.</p>
 </div>
 <figure class="shot">
 <a href="/assets/shot/approve-dark.webp">
 <span class="caption"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M2 3l5 5-5 5M8 13h6"/></svg>Shell approval<span>Full size ↗</span></span>
 <picture>
 <source media="(max-width: 640px)" srcset="/assets/shot/approve-dark-narrow.webp" width="1160" height="1616">
-<img src="/assets/shot/approve-dark.webp" width="2096" height="1520" alt="zunk asks before running a git commit: allow it once, allow this call, similar commands or the shell for the session, or refuse." loading="lazy">
+<img src="/assets/shot/approve-dark.webp" width="2096" height="1520" alt="zunk asks whether to run git commit and lists the approval options." loading="lazy">
 </picture>
 </a>
 </figure>
@@ -41,28 +41,28 @@
 
 <section class="band">
 <div class="say">
-<h2>How far it goes on its own</h2>
-<p><code>/mode</code> sets it for the session.</p>
+<h2>Session modes</h2>
+<p>Use <code>/mode</code> to switch modes. Opening another session resets the mode to Build.</p>
 </div>
 <dl class="modes">
-<div><dt>Plan</dt><dd>Reads and thinks. Edits, commands and subagents are blocked.</dd></div>
-<div><dt>Build</dt><dd>Works, and asks before commands or whatever else you have configured. This is the default.</dd></div>
-<div><dt>Autonomous</dt><dd>Does not ask for this session, except before it starts a language or MCP server. Your saved settings stay as they are.</dd></div>
+<div><dt>Plan</dt><dd>The agent can read files but cannot edit them, run shell commands or start subagents.</dd></div>
+<div><dt>Build</dt><dd>The agent follows your approval rules. This is the default mode.</dd></div>
+<div><dt>Autonomous</dt><dd>Skips tool approval prompts for this session. Separate checks, such as language server approval, still apply.</dd></div>
 </dl>
 </section>
 
 <section class="band split">
 <div class="say">
-<h2>What it changed</h2>
-<p>Every change made with the file tools is recorded before it is made. That is how <code>/undo</code>, <code>/rewind</code> and <code>/changes</code> can put things back, even if zunk was killed in the middle of a write. If you have edited a file since, zunk tells you instead of overwriting your work.</p>
-<p>What a shell command changes is not covered.</p>
+<h2>Undo file edits</h2>
+<p>Use <code>/changes</code> to revert edits without changing the conversation. To go back one turn, use <code>/undo</code>. With <code>/rewind</code>, you can pick an earlier message and choose whether to restore files.</p>
+<p>zunk records file edits before applying them. If you edit a file outside zunk, it refuses to overwrite your changes during undo.</p>
 </div>
 <figure class="shot">
 <a href="/assets/shot/changes-dark.webp">
 <span class="caption"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M2 3l5 5-5 5M8 13h6"/></svg>/changes<span>Full size ↗</span></span>
 <picture>
 <source media="(max-width: 640px)" srcset="/assets/shot/changes-dark-narrow.webp" width="1160" height="1616">
-<img src="/assets/shot/changes-dark.webp" width="2096" height="1520" alt="The files changed in the session, with the diff of one open and buttons to revert the file or a single hunk." loading="lazy">
+<img src="/assets/shot/changes-dark.webp" width="2096" height="1520" alt="A file diff in /changes with options to revert one hunk or the whole file." loading="lazy">
 </picture>
 </a>
 </figure>
@@ -70,26 +70,26 @@
 
 <section class="band">
 <div class="say">
-<h2>Who is allowed what</h2>
+<h2>Project files and access</h2>
 <ul class="facts">
-<li>An extension can only do what its manifest asks for, and you see that before it runs.</li>
-<li>The file tools cannot write outside the project, to <code>.git</code>, or to zunk's own files.</li>
-<li>A project can bring its own settings, but zunk does not start with them until you have reviewed them.</li>
-<li>API keys are kept in files only you can read, and never appear in the record of a session.</li>
-<li>The model is told about new comments on issues and pull requests only when their author has write access, unless you change that. When it reads an issue, text by anyone else is marked as such.</li>
+<li>Review the permissions an extension requests before installing it.</li>
+<li>The file tools can edit project files but cannot write outside the project, modify <code>.git</code> or change zunk’s own files.</li>
+<li>Run <code>zunk approve</code> to review a project’s <code>zunk.toml</code> before zunk uses it.</li>
+<li>zunk stores saved API keys in <code>~/.zunk/secret</code>, separate from the session log.</li>
+<li>By default, zunk forwards new issue and pull request comments to the model only if the author has write access. When the model opens an issue, zunk marks comments from other authors.</li>
 </ul>
 </div>
 </section>
 
 <section class="band">
 <div class="say">
-<h2>What zunk cannot protect you from</h2>
-<p>A shell command that you approve runs with your full user permissions. zunk records that it ran, but it cannot undo what the command did. The same goes for a language server or any other program that you allow. If a project is not yours, run zunk in a container or a virtual machine.</p>
+<h2>What undo can’t restore</h2>
+<p>Shell commands and language servers run with your user permissions. zunk cannot undo their changes. For projects you don’t trust, use a container or virtual machine.</p>
 <p class="more"><a href="/docs/#security">Security in the guide</a></p>
 </div>
 </section>
 
 <section class="band last">
-<h2>Try it</h2>
+<h2>Install zunk</h2>
 {{install}}
 </section>

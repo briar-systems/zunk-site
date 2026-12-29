@@ -17,13 +17,13 @@ const PUBLIC = path.join(ROOT, "public");
 // every page of the docs, in the order they are listed. a file of the doc folder that is not
 // here is refused, so that none is forgotten
 const DOCS = [
-  { file: "guide.md", to: "index.html", name: "Guide", about: "How to use zunk: the interface, commands, models, context, usage, settings and security." },
-  { file: "extensions.md", to: "extensions.html", name: "Writing extensions", about: "How to write a zunk extension: the manifest, permissions, modules, roles, views and pages." },
-  { file: "lsp.md", to: "languages.html", name: "Language servers", about: "Errors, definitions and symbols from language servers, and extensions for ten languages." },
-  { file: "skills.md", to: "skills.html", name: "Skills", about: "How zunk finds SKILL.md files and loads them on demand." },
-  { file: "notes.md", to: "notes.html", name: "Project notes", about: "How to save, review and manage notes across sessions of a project." },
-  { file: "mcp.md", to: "mcp.html", name: "MCP servers", about: "How to connect zunk to MCP servers over stdio or HTTP." },
-  { file: "architecture.md", to: "architecture.html", name: "Architecture", about: "How zunk works inside: the journal, extensions, roles, permissions and models." },
+  { file: "guide.md", to: "index.html", name: "Guide", about: "Start a zunk session, connect a model, run commands and configure project settings and permissions." },
+  { file: "extensions.md", to: "extensions.html", name: "Writing extensions", about: "Write a zunk extension in mevl. Declare permissions, add commands and views, or replace a built-in extension." },
+  { file: "lsp.md", to: "languages.html", name: "Language servers", about: "Connect zunk to a language server to check for errors, find definitions and look up references." },
+  { file: "skills.md", to: "skills.html", name: "Skills", about: "Find out where zunk looks for SKILL.md files and how to enable and load skills." },
+  { file: "notes.md", to: "notes.html", name: "Project notes", about: "Save notes for later zunk sessions in the same project. Review suggestions, edit notes or remove them." },
+  { file: "mcp.md", to: "mcp.html", name: "MCP servers", about: "Connect zunk to MCP servers over stdio or HTTP and review the tools they provide." },
+  { file: "architecture.md", to: "architecture.html", name: "Architecture", about: "Learn how zunk records sessions, loads extensions, checks permissions and sends requests to models." },
 ];
 
 const address = (doc) => "/docs/" + (doc.to === "index.html" ? "" : doc.to);
@@ -72,7 +72,7 @@ function docs(layout, source, version) {
     const list = DOCS.map((d) => '<li><a href="' + address(d) + '"' + (d === doc ? ' aria-current="page"' : "") + ">" + esc(d.name) + "</a></li>").join("\n");
     const inPage = headings.filter((h) => h.level <= 3).map((h) => '<li><a' + (h.level === 3 ? ' class="sub"' : "") + ' href="#' + h.id + '">' + esc(h.text) + "</a></li>").join("\n");
     const body = `<div class="docs">
-<a class="skip" href="#article">Skip to the article</a>
+<a class="skip" href="#article">Skip to article</a>
 <nav class="chapters" aria-label="Docs">
 <h2 class="label">Docs <span class="version">v${esc(version)}</span></h2>
 <button class="toggle" aria-expanded="false" aria-controls="chapters">Docs <span class="version">v${esc(version)}</span></button>
@@ -107,7 +107,7 @@ function main([source, version]) {
   const layout = fs.readFileSync(path.join(ROOT, "src/web/layout.html"), "utf8");
   docs(layout, path.join(source, "doc"), version);
 
-  const missing = { name: "", path: "/404", title: "Not found - zunk", about: "This page does not exist.", body: fs.readFileSync(path.join(ROOT, "src/web/missing.html"), "utf8") };
+  const missing = { name: "", path: "/404", title: "Page not found - zunk", about: "Return to the zunk home page or open the docs.", body: fs.readFileSync(path.join(ROOT, "src/web/missing.html"), "utf8") };
   fs.writeFileSync(path.join(PUBLIC, "404.html"), whole(layout, missing, version));
 
   const paths = [...rendered(), ...DOCS.map(address)];

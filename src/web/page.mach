@@ -55,20 +55,20 @@ pub rec Page {
 
 pub val PAGE_COUNT: usize            = 5;
 pub val PAGES:      [PAGE_COUNT]Page = [PAGE_COUNT]Page{
-    Page{name: "home", path: "/", title: "zunk: a coding agent you can take apart",
-        about: "zunk is a coding agent for the terminal, made of extensions you can read, change and replace. One small program for Linux, macOS and Windows.",
+    Page{name: "home", path: "/", title: "zunk: a coding agent for your terminal",
+        about: "Use zunk to edit code and run tests in your terminal. Choose a local or hosted model and customize the tools, interface or agent loop with extensions.",
         text:  ?HOME[0], len: $length_of(HOME)},
-    Page{name: "extensions", path: "/extensions/", title: "Extensions - zunk",
-        about: "The agent loop, the tools, the prompts and the interface of zunk are extensions. Replace any of them, or add your own with a folder of two files.",
+    Page{name: "extensions", path: "/extensions/", title: "Built-in and custom extensions - zunk",
+        about: "Install extensions for your language server or editor. Copy a built-in zunk extension, change the agent loop or write a new tool in mevl.",
         text:  ?EXTENSIONS[0], len: $length_of(EXTENSIONS)},
-    Page{name: "control", path: "/control/", title: "Control - zunk",
-        about: "See exactly what zunk sends to the model, approve the commands it runs, and undo its file changes.",
+    Page{name: "control", path: "/control/", title: "Permissions and undo - zunk",
+        about: "Review the system prompt, set approval rules for shell commands and file edits, and learn which changes zunk can undo.",
         text:  ?CONTROL[0], len: $length_of(CONTROL)},
-    Page{name: "models", path: "/models/", title: "Models and usage - zunk",
-        about: "Use zunk with a ChatGPT plan, an API key or a model on your own machine, and see how much every turn uses.",
+    Page{name: "models", path: "/models/", title: "Models, usage and costs - zunk",
+        about: "Connect zunk to a ChatGPT plan, an API provider or a local model. Track token usage, check costs and set limits per turn.",
         text:  ?MODELS[0], len: $length_of(MODELS)},
-    Page{name: "download", path: "/download/", title: "Download - zunk",
-        about: "Install zunk on Linux, macOS or Windows with one command, or download the latest release and check it yourself.",
+    Page{name: "download", path: "/download/", title: "Download zunk for Linux, macOS and Windows",
+        about: "Install zunk with a shell or PowerShell command, download an x86-64 or ARM64 archive with its SHA-256 checksum, or build from source.",
         text:  ?DOWNLOAD[0], len: $length_of(DOWNLOAD)},
 };
 
