@@ -22,3 +22,11 @@ ZUNK=~/path/to/zunk ./shoot.sh hero-dark   # only the named ones
 To change a picture, edit its function in `shots.mjs`. It waits for a text to appear before it goes on. When a text does not appear, the error shows the screen. The last screen of every picture is also in `run/NAME.txt` in the work folder.
 
 The font is [JetBrains Mono](https://www.jetbrains.com/lp/mono/), under the SIL Open Font License 1.1.
+
+`card.html` uses the site's wordmark. Keep `public/assets/word.svg` and `mark.svg` as the original pixel artwork. To refresh the PNG icons from the square mark, run from the repository root:
+
+```sh
+for s in 32 180; do
+    rsvg-convert -w "$s" -h "$s" public/assets/mark.svg -o "public/assets/mark-$s.png"
+done
+```
