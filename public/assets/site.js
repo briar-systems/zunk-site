@@ -385,17 +385,17 @@ document.addEventListener("DOMContentLoaded", () => {
   syncShotLinks();
   initField();
 
-  if (document.getElementById("sections")) {
-    trackSection();
-    const observer = new ResizeObserver((entries) => {
-      for (const { target } of entries) {
-        if (target.scrollWidth > target.clientWidth) { target.tabIndex = 0; }
-        else { target.removeAttribute("tabindex"); }
-      }
-    });
-    for (const block of document.querySelectorAll("article pre, article .scroll")) {
-      observer.observe(block);
+  trackSection();
+
+  // only add a tab stop when a code block or table needs horizontal scrolling
+  const observer = new ResizeObserver((entries) => {
+    for (const { target } of entries) {
+      if (target.scrollWidth > target.clientWidth) { target.tabIndex = 0; }
+      else { target.removeAttribute("tabindex"); }
     }
+  });
+  for (const block of document.querySelectorAll("pre, .scroll")) {
+    observer.observe(block);
   }
 
   const platform = (navigator.userAgentData && navigator.userAgentData.platform) || navigator.platform || "";
