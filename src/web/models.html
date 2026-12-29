@@ -1,9 +1,10 @@
 <section class="opening">
-<h1>Any model, and what it costs you</h1>
+<p class="label">Models</p>
+<h1>Models and usage</h1>
 <p class="lead">Connect as many providers as you like and switch between them with <code>/model</code>, also in the middle of a session. Your keys stay on your machine, and requests go straight to the provider.</p>
 </section>
 
-<section class="band deep">
+<section class="band">
 <h2>Ways to connect</h2>
 <table class="ways stack">
 <thead><tr><th scope="col">Provider</th><th scope="col">What you need</th><th scope="col">How you pay</th></tr></thead>
@@ -37,27 +38,24 @@ budget = 50</code></pre></div>
 </div>
 </section>
 
-<section class="band deep split turn">
+<section class="band split turn">
 <div class="say">
 <h2>Shorter context, smaller bill</h2>
 <p>Every request sends the whole conversation again. zunk therefore shortens it at 100,000 tokens, or earlier if the model takes less. The model writes a summary of the older messages, and your most recent ones are kept word for word. You can read and edit the summary, change the size, or turn it off.</p>
 <p>Subagents have a context of their own and return only their answer, so what they read does not stay in the conversation. Tools you don't need can be switched off.</p>
 </div>
 <figure class="shot">
+<a href="/assets/shot/agents-dark.webp">
+<span class="caption"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M2 3l5 5-5 5M8 13h6"/></svg>/agents<span>Full size ↗</span></span>
 <picture>
-<source media="(max-width: 640px) and (prefers-color-scheme: light)" srcset="/assets/shot/agents-light-narrow.webp" width="1160" height="1616">
 <source media="(max-width: 640px)" srcset="/assets/shot/agents-dark-narrow.webp" width="1160" height="1616">
-<source media="(prefers-color-scheme: light)" srcset="/assets/shot/agents-light.webp" width="2096" height="1520">
 <img src="/assets/shot/agents-dark.webp" width="2096" height="1520" alt="Two subagents in the sidebar, one still working and one finished and open, with its state, steps, tokens and task." loading="lazy">
 </picture>
+</a>
 </figure>
 </section>
 
 <section class="band last">
 <h2>Try it</h2>
-<div class="install">
-<div class="pick" role="group" aria-label="Your system"><button type="button" data-os="unix">Linux and macOS</button><button type="button" data-os="windows">Windows</button></div>
-<p class="line" data-for="unix"><code>curl -fsSL https://zunk.dev/install.sh | sh</code><button type="button" class="copy">Copy</button></p>
-<p class="line" data-for="windows"><code>irm https://zunk.dev/install.ps1 | iex</code><button type="button" class="copy">Copy</button></p>
-</div>
+{{install}}
 </section>

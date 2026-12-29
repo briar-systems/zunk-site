@@ -1,4 +1,4 @@
-// the install command for the reader's system, the copy buttons, and the parts on the home page.
+// the install command for the reader's system, the copy buttons, and navigation.
 // every page works without this: both commands are shown then, and the parts are a list
 "use strict";
 
@@ -18,24 +18,72 @@ async function copy(button) {
   button.timer = setTimeout(() => { button.textContent = "Copy"; }, 1500);
 }
 
-function open(part) {
+function selectPart(part) {
   for (const button of document.querySelectorAll("[data-part]")) { button.setAttribute("aria-pressed", String(button === part)); }
+  // on narrow screens the description follows its group rather than all the groups
+  part.closest("ul").after(document.querySelector(".part"));
   document.getElementById("part-name").textContent = part.dataset.part;
   document.getElementById("part-about").textContent = part.dataset.about;
   document.getElementById("part-eject").textContent = part.dataset.part + " my/" + part.dataset.part;
 }
 
+// collapsed navigation is an enhancement. the same lists stay visible on wide screens
+function closeMenus() {
+  for (const toggle of document.querySelectorAll('.toggle[aria-expanded="true"]')) {
+    toggle.setAttribute("aria-expanded", "false");
+  }
+}
+
+document.addEventListener("keydown", (event) => {
+  if (event.key !== "Escape") { return; }
+  const toggle = document.querySelector('.toggle[aria-expanded="true"]');
+  if (toggle) { closeMenus(); toggle.focus(); }
+});
+
 document.addEventListener("click", (event) => {
+  const toggle = event.target.closest(".toggle");
+  const expand = toggle && toggle.getAttribute("aria-expanded") === "false";
+  closeMenus();
+  if (expand) { toggle.setAttribute("aria-expanded", "true"); }
+
   const button = event.target.closest("button");
   if (!button) { return; }
   if (button.dataset.os) { pick(button.dataset.os); }
-  if (button.dataset.part) { open(button); }
+  if (button.dataset.part) { selectPart(button); }
   if (button.classList.contains("copy")) { copy(button); }
 });
 
+// follow the article without moving focus or changing the fragment in the address bar
+function trackSection() {
+  const links = Array.from(document.querySelectorAll("#sections a"));
+  const headings = links.map((link) => document.getElementById(decodeURIComponent(link.hash.slice(1))));
+  let current;
+  function update() {
+    const index = headings.findLastIndex((heading) => heading.getBoundingClientRect().top <= 100);
+    const next = links[index];
+    if (current === next) { return; }
+    if (current) { current.removeAttribute("aria-current"); }
+    current = next;
+    if (current) { current.setAttribute("aria-current", "location"); }
+  }
+  update();
+  window.addEventListener("scroll", update, { passive: true });
+}
+
 document.addEventListener("DOMContentLoaded", () => {
+  if (document.getElementById("sections")) {
+    trackSection();
+    // only code and tables too wide for the article need a tab stop for scrolling
+    const observer = new ResizeObserver((entries) => {
+      for (const { target } of entries) {
+        if (target.scrollWidth > target.clientWidth) { target.tabIndex = 0; }
+        else { target.removeAttribute("tabindex"); }
+      }
+    });
+    for (const block of document.querySelectorAll("article pre, article .scroll")) { observer.observe(block); }
+  }
   const platform = (navigator.userAgentData && navigator.userAgentData.platform) || navigator.platform || "";
   pick(/^win/i.test(platform) ? "windows" : "unix");
   const first = document.querySelector('[data-part="loop"]');
-  if (first) { open(first); }
+  if (first) { selectPart(first); }
 });

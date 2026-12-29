@@ -1,9 +1,16 @@
 <section class="opening">
+<p class="label">Extensions</p>
 <h1>Everything is an extension</h1>
-<p class="lead">An extension is a folder with two files: a manifest that says what it may do, and a program in <a href="https://github.com/briar-systems/mevl/blob/main/doc/language.md">mevl</a>, a small scripting language. The built-in ones work exactly like yours.</p>
+<p class="lead">An extension starts with a manifest that says what it may do, and a program in <a href="https://github.com/briar-systems/mevl/blob/main/doc/language.md">mevl</a>, a small scripting language. The built-in ones work exactly like yours.</p>
+<nav class="jump" aria-label="Extensions">
+<a href="/#parts">Built-in extensions</a>
+<a href="#languages">Language servers</a>
+<a href="#editor">Editor</a>
+<a href="/docs/extensions.html">Write an extension</a>
+</nav>
 </section>
 
-<section class="band deep split code">
+<section class="band split code">
 <div class="say">
 <h2>Change the agent loop in nine lines</h2>
 <p>The agent loop sends your message to the model, runs the tools it asks for, and repeats that until it is done. In zunk it is a function named <code>loop</code> that an extension provides. This extension takes its place: it calls the original, and when a turn fails, it undoes the turn's file changes.</p>
@@ -38,21 +45,22 @@ overrides = [<i>"loop"</i>]</code></pre>
 <pre class="cmd"><code>zunk install https://github.com/briar-systems/zunk-ext-rust</code></pre>
 </div>
 <figure class="shot">
+<a href="/assets/shot/install-dark.webp">
+<span class="caption"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M2 3l5 5-5 5M8 13h6"/></svg>/extensions<span>Full size ↗</span></span>
 <picture>
-<source media="(max-width: 640px) and (prefers-color-scheme: light)" srcset="/assets/shot/install-light-narrow.webp" width="1160" height="1616">
 <source media="(max-width: 640px)" srcset="/assets/shot/install-dark-narrow.webp" width="1160" height="1616">
-<source media="(prefers-color-scheme: light)" srcset="/assets/shot/install-light.webp" width="2096" height="1520">
 <img src="/assets/shot/install-dark.webp" width="2096" height="1520" alt="zunk before it installs the extension atomic: where it is from, that it takes over the agent loop, that it needs no permissions, and its two files." loading="lazy">
 </picture>
+</a>
 </figure>
 </section>
 
-<section class="band deep">
+<section class="band">
 <div class="say">
-<h2>Your language</h2>
+<h2 id="languages">Your language</h2>
 <p>With a language extension, the model looks up errors, definitions and uses in the language server, without reading whole files. zunk asks in each project before a server starts, and says what of the project's code it runs. Install the server itself first. Each page says how.</p>
 </div>
-<table class="langs">
+<table class="langs stack">
 <thead><tr><th scope="col">Language</th><th scope="col">Language server</th><th scope="col">Extension</th></tr></thead>
 <tbody>
 <tr><th scope="row">C and C++</th><td>clangd</td><td><a href="https://github.com/briar-systems/zunk-ext-c">zunk-ext-c</a></td></tr>
@@ -71,7 +79,7 @@ overrides = [<i>"loop"</i>]</code></pre>
 
 <section class="band">
 <div class="say">
-<h2>Your editor</h2>
+<h2 id="editor">Your editor</h2>
 <p>With the extension for <a href="https://github.com/briar-systems/mide">mide</a>, the model knows the file you have open and what you selected, so "fix this" is enough. In mide you see what it reads and changes. It leaves files with unsaved changes alone until you agree to save them.</p>
 <pre class="cmd"><code>zunk install https://github.com/briar-systems/zunk-ext-mide</code></pre>
 </div>
@@ -92,9 +100,5 @@ overrides = [<i>"loop"</i>]</code></pre>
 
 <section class="band last">
 <h2>Try it</h2>
-<div class="install">
-<div class="pick" role="group" aria-label="Your system"><button type="button" data-os="unix">Linux and macOS</button><button type="button" data-os="windows">Windows</button></div>
-<p class="line" data-for="unix"><code>curl -fsSL https://zunk.dev/install.sh | sh</code><button type="button" class="copy">Copy</button></p>
-<p class="line" data-for="windows"><code>irm https://zunk.dev/install.ps1 | iex</code><button type="button" class="copy">Copy</button></p>
-</div>
+{{install}}
 </section>

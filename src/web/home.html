@@ -1,29 +1,31 @@
 <section class="hero">
-<h1>The coding agent you can take apart</h1>
-<p class="lead">zunk works in your terminal with the model you choose. It asks before it runs a command, and it can take back what it changed. Its prompts, tools and interface are all extensions, so if you don't like how a part works, you can open it and change it.</p>
-<div class="install">
-<div class="pick" role="group" aria-label="Your system"><button type="button" data-os="unix">Linux and macOS</button><button type="button" data-os="windows">Windows</button></div>
-<p class="line" data-for="unix"><code>curl -fsSL https://zunk.dev/install.sh | sh</code><button type="button" class="copy">Copy</button></p>
-<p class="line" data-for="windows"><code>irm https://zunk.dev/install.ps1 | iex</code><button type="button" class="copy">Copy</button></p>
+<div>
+<img class="word" src="/assets/word.svg" width="360" height="120" alt="zunk in black pixel lettering on red, green, blue and yellow tiles">
+<h1>The coding agent you can take apart.</h1>
+<p class="lead">Run zunk in your terminal with the model you choose. The prompts, tools and interface are all extensions you can read, change or replace.</p>
+{{install}}
+<p class="links"><a href="/docs/">Read the guide <span aria-hidden="true">→</span></a><a href="/download/">Other downloads <span class="version">{{version}}</span></a></p>
 </div>
-<p class="note">One program, under 5 MB, with nothing else to install. <a href="/download/">Other ways to get it</a></p>
-</section>
-
-<figure class="shot wide">
+<figure class="shot">
+<a href="/assets/shot/hero-dark.webp">
+<span class="caption"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M2 3l5 5-5 5M8 13h6"/></svg>tidepool / worker.py<span>Full size ↗</span></span>
 <picture>
-<source media="(max-width: 640px) and (prefers-color-scheme: light)" srcset="/assets/shot/hero-light-narrow.webp" width="1160" height="1904">
 <source media="(max-width: 640px)" srcset="/assets/shot/hero-dark-narrow.webp" width="1160" height="1904">
-<source media="(prefers-color-scheme: light)" srcset="/assets/shot/hero-light.webp" width="2312" height="2048">
 <img src="/assets/shot/hero-dark.webp" width="2312" height="2048" alt="A finished turn in zunk: a request, the files read, a diff of worker.py, passing tests and a short answer, with context, usage, check and changed files in the sidebar." fetchpriority="high">
 </picture>
+</a>
 </figure>
+</section>
 
-<section class="band deep">
+<section class="band explorer" id="parts">
 <div class="say">
-<h2>29 parts, and each one comes out</h2>
-<p>The core keeps a record of the session, enforces permissions and connects the extensions to each other. It knows nothing about models, prompts or tools. All of that is in the 29 extensions below, which you can switch off, rewrite or replace. Four of them, <code>git</code>, <code>github</code>, <code>lsp</code> and <code>mcp</code>, are off until you need them.</p>
+<p class="label">Built-in extensions</p>
+<h2>Take it apart.</h2>
+<p>The core records the session, enforces permissions and connects extensions. Everything else, from the agent loop to the terminal, is a part you can switch off, rewrite or replace.</p>
+<p><code>git</code>, <code>github</code>, <code>lsp</code>, <code>mcp</code> and <code>notes</code> are off by default.</p>
+<p class="more"><a href="/extensions/">How extensions work</a></p>
 </div>
-<div class="parts" id="parts">
+<div class="parts">
 <h3>The agent</h3>
 <ul>
 <li><button type="button" data-part="loop" data-about="Sends your message to the model, runs the tools it asks for, and repeats until it is done">loop</button></li>
@@ -32,6 +34,7 @@
 <li><button type="button" data-part="summary" data-about="Has the model write the summary that takes the place of older messages">summary</button></li>
 <li><button type="button" data-part="agents" data-about="Lets the model hand tasks to subagents">agents</button></li>
 <li><button type="button" data-part="skills" data-about="Finds SKILL.md files and loads them when the model needs them">skills</button></li>
+<li><button type="button" data-part="notes" data-about="Remembers notes you approved across the sessions of a project">notes</button></li>
 <li><button type="button" data-part="tasks" data-about="Keeps the model&#x27;s list of what is left to do">tasks</button></li>
 <li><button type="button" data-part="check" data-about="Runs your tests, or another command, after changes">check</button></li>
 </ul>
@@ -56,7 +59,7 @@
 <li><button type="button" data-part="git" data-about="Shows and follows issues, pull requests, CI and commits">git</button></li>
 <li><button type="button" data-part="github" data-about="Adds GitHub to the git extension">github</button></li>
 </ul>
-<h3>You</h3>
+<h3>Interface</h3>
 <ul>
 <li><button type="button" data-part="terminal" data-about="The interface: conversation, sidebar, pages and settings">terminal</button></li>
 <li><button type="button" data-part="approve" data-about="Asks before a tool runs">approve</button></li>
@@ -65,12 +68,11 @@
 <li><button type="button" data-part="extensions" data-about="The page to install, review, change and remove extensions">extensions</button></li>
 <li><button type="button" data-part="doctor" data-about="Checks the configuration and says what is wrong">doctor</button></li>
 </ul>
-<div class="part" aria-live="polite">
-<p><b id="part-name">loop</b> <span id="part-about">Sends your message to the model, runs the tools it asks for, and repeats until it is done</span></p>
-<p class="cmd"><code>zunk eject <span id="part-eject">loop my/loop</span></code> copies its source into your project and tells you how to use the copy.</p>
+<div class="part" aria-live="polite" aria-atomic="true">
+<p><b id="part-name">loop</b> <span id="part-about">Sends your message to the model, runs the tools it asks for, and repeats until it is done</span>.</p>
+<p><code>zunk eject <span id="part-eject">loop my/loop</span></code> copies its source into your project.</p>
 </div>
 </div>
-<p class="more"><a href="/extensions/">How extensions work</a></p>
 </section>
 
 <section class="band split">
@@ -79,27 +81,29 @@
 <p><code>/context</code> shows the complete system prompt, your instruction files and every tool, just as they are sent. Nothing is added behind the scenes. All of it can be edited, also for a single model.</p>
 </div>
 <figure class="shot">
+<a href="/assets/shot/context-dark.webp">
+<span class="caption"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M2 3l5 5-5 5M8 13h6"/></svg>/context<span>Full size ↗</span></span>
 <picture>
-<source media="(max-width: 640px) and (prefers-color-scheme: light)" srcset="/assets/shot/context-light-narrow.webp" width="1160" height="1616">
 <source media="(max-width: 640px)" srcset="/assets/shot/context-dark-narrow.webp" width="1160" height="1616">
-<source media="(prefers-color-scheme: light)" srcset="/assets/shot/context-light.webp" width="2096" height="1520">
 <img src="/assets/shot/context-dark.webp" width="2096" height="1520" alt="The context page: a preview of everything sent to the model, the system prompt, the instruction files and every tool." loading="lazy">
 </picture>
+</a>
 </figure>
 </section>
 
-<section class="band split turn deep">
+<section class="band split turn">
 <div class="say">
 <h2>It asks before it acts</h2>
 <p>Shell commands wait for your answer. Allow one once, allow all that start the same way, or say no and tell the model why. File edits go ahead, because you can take them back. If you prefer, they ask too.</p>
 </div>
 <figure class="shot">
+<a href="/assets/shot/approve-dark.webp">
+<span class="caption"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M2 3l5 5-5 5M8 13h6"/></svg>Shell approval<span>Full size ↗</span></span>
 <picture>
-<source media="(max-width: 640px) and (prefers-color-scheme: light)" srcset="/assets/shot/approve-light-narrow.webp" width="1160" height="1616">
 <source media="(max-width: 640px)" srcset="/assets/shot/approve-dark-narrow.webp" width="1160" height="1616">
-<source media="(prefers-color-scheme: light)" srcset="/assets/shot/approve-light.webp" width="2096" height="1520">
 <img src="/assets/shot/approve-dark.webp" width="2096" height="1520" alt="zunk asks before running a git commit: allow it once, allow this call, similar commands or the shell for the session, or refuse." loading="lazy">
 </picture>
+</a>
 </figure>
 </section>
 
@@ -110,16 +114,17 @@
 <p class="more"><a href="/control/">More about staying in control</a></p>
 </div>
 <figure class="shot">
+<a href="/assets/shot/changes-dark.webp">
+<span class="caption"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M2 3l5 5-5 5M8 13h6"/></svg>/changes<span>Full size ↗</span></span>
 <picture>
-<source media="(max-width: 640px) and (prefers-color-scheme: light)" srcset="/assets/shot/changes-light-narrow.webp" width="1160" height="1616">
 <source media="(max-width: 640px)" srcset="/assets/shot/changes-dark-narrow.webp" width="1160" height="1616">
-<source media="(prefers-color-scheme: light)" srcset="/assets/shot/changes-light.webp" width="2096" height="1520">
 <img src="/assets/shot/changes-dark.webp" width="2096" height="1520" alt="The files changed in the session, with the diff of one open and buttons to revert the file or a single hunk." loading="lazy">
 </picture>
+</a>
 </figure>
 </section>
 
-<section class="band split turn deep">
+<section class="band split turn">
 <div class="say">
 <h2>Bring your own model</h2>
 <p>Sign in with a ChatGPT plan, enter an API key, or use a model that runs on your own machine. zunk never switches to another provider on its own. It shows the tokens of every turn, and the cost where the price is known.</p>
@@ -131,11 +136,8 @@
 </section>
 
 <section class="band last">
-<h2>Try it on something small</h2>
-<div class="install">
-<div class="pick" role="group" aria-label="Your system"><button type="button" data-os="unix">Linux and macOS</button><button type="button" data-os="windows">Windows</button></div>
-<p class="line" data-for="unix"><code>curl -fsSL https://zunk.dev/install.sh | sh</code><button type="button" class="copy">Copy</button></p>
-<p class="line" data-for="windows"><code>irm https://zunk.dev/install.ps1 | iex</code><button type="button" class="copy">Copy</button></p>
-</div>
+<h2>Try it on something small.</h2>
+<p>One program, under 5 MB, with nothing else to install.</p>
+{{install}}
 <p class="note">Then run <code>zunk</code> in a project and type <code>/provider</code> to connect a model. The <a href="/docs/">guide</a> covers the rest.</p>
 </section>

@@ -71,9 +71,27 @@ function docs(layout, source, version) {
   for (const { doc, html, headings } of pages) {
     const list = DOCS.map((d) => '<li><a href="' + address(d) + '"' + (d === doc ? ' aria-current="page"' : "") + ">" + esc(d.name) + "</a></li>").join("\n");
     const inPage = headings.filter((h) => h.level <= 3).map((h) => '<li><a' + (h.level === 3 ? ' class="sub"' : "") + ' href="#' + h.id + '">' + esc(h.text) + "</a></li>").join("\n");
-    const body = '<div class="docs">\n<aside><div><nav aria-label="Docs"><h2>Docs <span class="version">{{version}}</span></h2>\n<ul>\n' + list + '\n</ul></nav></div></aside>\n<article>\n'
-      + html + '\n</article>\n<aside class="on-page"><div><nav aria-label="On this page"><h2>On this page</h2>\n<ul>\n' + inPage + "\n</ul></nav></div></aside>\n</div>";
-    const page = { name: "docs", path: address(doc), title: doc.name + " - zunk docs", about: doc.about, body: body.replace("{{version}}", "v" + version) };
+    const body = `<div class="docs">
+<a class="skip" href="#article">Skip to the article</a>
+<nav class="chapters" aria-label="Docs">
+<h2 class="label">Docs <span class="version">v${esc(version)}</span></h2>
+<button class="toggle" aria-expanded="false" aria-controls="chapters">Docs <span class="version">v${esc(version)}</span></button>
+<ul id="chapters">
+${list}
+</ul>
+</nav>
+<nav class="on-page" aria-label="On this page">
+<h2 class="label">On this page</h2>
+<button class="toggle" aria-expanded="false" aria-controls="sections">On this page</button>
+<ul id="sections">
+${inPage}
+</ul>
+</nav>
+<article id="article">
+${html}
+</article>
+</div>`;
+    const page = { name: "docs", path: address(doc), title: doc.name + " - zunk docs", about: doc.about, body };
     fs.writeFileSync(path.join(PUBLIC, "docs", doc.to), whole(layout, page, version));
   }
 }
