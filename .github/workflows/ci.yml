@@ -28,10 +28,12 @@ jobs:
           set -eu
           docker run -d --name site -p 8080:8080 site
           ok() { curl -fsS --retry 10 --retry-connrefused --retry-delay 1 -o /dev/null -w "%{http_code} $1\n" "http://127.0.0.1:8080$1"; }
-          for path in /healthz / /extensions/ /control/ /models/ /download/ /docs/ /docs/extensions.html /install.sh /install.ps1 /assets/site.css /sitemap.xml; do
+          for path in /healthz / /extensions/ /control/ /models/ /download/ /docs/ /docs/extensions.html /install.sh /install.ps1 /assets/site.css /assets/field.wasm /agent.txt /sitemap.xml; do
             ok "$path"
           done
           [ "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8080/none)" = 404 ]
+          curl -fsS -D headers -o /dev/null http://127.0.0.1:8080/
+          grep -Ei "^content-security-policy: .*script-src 'self' 'wasm-unsafe-eval';" headers
           docker logs site
 
   # the installers' own addresses are read from the scripts, so this checks what they fetch
