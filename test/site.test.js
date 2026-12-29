@@ -55,3 +55,14 @@ test("markdown it does not know is refused", () => {
   assert.throws(page("```\nopen"), /never closed/);
   assert.match(page("a `<b>` and [a `link`](x.md)")().html, /<code>&lt;b&gt;<\/code> and <a href="x\.md">a <code>link<\/code><\/a>/);
 });
+
+test("annotated shell lists separate commands from their descriptions, not from quoted or URL hashes", () => {
+  const block = (body, lang = "sh") => render("# Page\n\n```" + lang + "\n" + body + "\n```", "page.md", (target) => target).html;
+  const html = block(`zunk run "fix #5"  # ask <once> & exit
+zunk install https://example.org/a#b # install`);
+  assert.match(html, /<dt><code>zunk run <i>&quot;fix #5&quot;<\/i><\/code><\/dt><dd>ask &lt;once&gt; &amp; exit<\/dd>/);
+  assert.ok(html.includes("a#b</code></dt><dd>install</dd>"));
+  assert.ok(block("echo 'a # b'\nzunk # start").includes("<pre><code>"));
+  assert.ok(block("zunk # start").includes("<pre><code>"));
+  assert.ok(block("a = 1 # first\nb = 2 # second", "toml").includes("<pre><code>"));
+});
