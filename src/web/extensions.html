@@ -1,106 +1,119 @@
-<section class="opening extensions">
-<div>
-<p class="label">Extensions</p>
-<h1>Customize the agent</h1>
-<p class="lead">Add a tool, change the sidebar or replace the agent loop. Each extension has a manifest that lists its permissions and a script written in <a href="https://github.com/briar-systems/mevl/blob/main/doc/language.md">mevl</a>.</p>
-<nav class="jump" aria-label="Extensions">
-<a href="/#parts">Built-in extensions</a>
+<section class="sub-head">
+<p class="eyebrow"><span class="chip chip-red" aria-hidden="true"></span>Extensions</p>
+<h1>Eject, override, or write your own</h1>
+<p class="lead">zunk splits into a tiny five-job core, 30 pre-packaged extensions, and anything you add on top. Every built-in uses the same public APIs and runs in its own isolated VM, so you can turn parts off, eject them to edit, or replace them completely.</p>
+<nav class="jump" aria-label="On this page">
+<a href="#tool">Tools and grants</a>
+<a href="#override">Eject or override</a>
+<a href="#install">Install and review</a>
 <a href="#languages">Language servers</a>
 <a href="#editor">mide editor</a>
-<a href="/docs/extensions.html">Write an extension</a>
 </nav>
+<div class="agent-box">
+<button type="button" class="agent-copy" aria-live="polite">Send to your agent</button>
+<a class="agent-view" href="/agent.txt">read prompt <span class="arr" aria-hidden="true">↗</span></a>
+<p class="agent-note">Copies a read-only prompt so your current agent can compare itself against zunk without installing anything.</p>
 </div>
 </section>
 
-<section class="band split code">
-<div class="say">
-<h2>Example: undo a failed turn</h2>
-<p>The built-in <code>loop</code> extension sends requests to the model and runs the tools it calls. This example calls the original loop, then runs <code>/undo</code> if the turn fails.</p>
-<p>The <code>overrides</code> entry tells zunk which part this extension replaces. The core still checks tool permissions.</p>
+<section class="pane-split alt top-align" id="tool">
+<div class="pane-copy">
+<h2>Write a tool and its permissions</h2>
+<p>An extension is a folder with an <code>extension.toml</code> manifest and a <code>main.mevl</code> script. Providing a <code>tool.*</code> role registers a tool and its input schema for the model.</p>
+<p>Anything an extension wants to reach outside zunk, whether files, commands, network hosts, environment variables, secrets, or settings, goes under <code>[grant]</code> in the manifest. Scopes can reference settings with <code>$name</code>, so changing a setting updates permissions without a restart.</p>
+<p class="more"><a href="/docs/extensions.html">Extension writing guide</a></p>
 </div>
-<div class="files">
-<p class="name">main.mevl</p>
-<pre><code><b>use</b> zunk.role
+<div class="pane-media">
+<div class="code-card">
+<p class="file-name">clock/extension.toml<span>manifest and grant</span></p>
+<pre><code>name    = <i>"clock"</i>
+version = <i>"0.1.0"</i>
+about   = <i>"Tells the time"</i></code></pre>
+<p class="file-name">clock/main.mevl<span>tool role</span></p>
+<pre><code><b>use</b> std.time
+<b>use</b> zunk.role
 
-<b>fun</b> turn_take(request: any) any <b>do</b>
-    <b>var</b> result: any = role.call(<i>"loop"</i>, request)
-    <b>if</b> result.ended == <i>"failed"</i> <b>do</b>
-        role.call(<i>"command.undo"</i>)
-    <b>end</b>
-    <b>ret</b> result
+<b>fun</b> time_read(input: any) any <b>do</b>
+    <b>ret</b> <i>"{time.now()} seconds since 1970"</i>
 <b>end</b>
 
-role.provide(<i>"loop"</i>, turn_take)</code></pre>
-<p class="name">extension.toml</p>
-<pre><code>name      = <i>"atomic"</i>
-version   = <i>"0.1.0"</i>
-about     = <i>"Undoes the file changes of a failed turn"</i>
-overrides = [<i>"loop"</i>]</code></pre>
+role.provide(<i>"tool.time"</i>, time_read, {
+    about: <i>"Get the current time."</i>,
+    input: { type: <i>"object"</i>, properties: {} }
+})</code></pre>
+</div>
 </div>
 </section>
 
-<section class="band split turn">
-<div class="say">
-<h2>Install from a folder or Git repository</h2>
-<p>Use <code>/extensions</code> or run <code>zunk install</code>. Before installing, check what the extension needs and which parts of zunk it replaces.</p>
-<p>If the files change later, open <code>/extensions</code> to review the diff. Approve the changes or restore the previous files.</p>
+<section class="pane-split even top-align" id="override">
+<div class="pane-copy">
+<h2>Eject any built-in</h2>
+<p>All 30 pre-packaged extensions ship with their mevl source inside the binary. Run <code>zunk eject</code> to copy one into your project folder, edit it however you like, and point <code>zunk.toml</code> at your copy.</p>
+<pre class="cmd"><code>zunk eject loop my/loop</code></pre>
+<p>Built-in extensions use the exact same API as extensions you write. You can add tools, approval gates, slash commands, settings with editors, sidebar views, full pages, providers, and language definitions.</p>
+</div>
+<div class="pane-copy">
+<h2>Wrap or replace a role</h2>
+<p>To take over a built-in role such as <code>loop</code>, <code>context</code>, or <code>terminal</code>, list it under <code>overrides</code> in <code>extension.toml</code>. zunk shows that override during review before any code runs.</p>
+<p>Calling the role name from inside your override reaches the built-in implementation underneath. If two installed extensions override the same role, zunk blocks tools until you pick which one answers under <code>[role]</code>.</p>
+<p class="more"><a href="/#parts">Browse all 30 built-in parts</a></p>
+</div>
+</section>
+
+<section class="pane-split alt flip" id="install">
+<div class="pane-copy">
+<h2>Install and review</h2>
+<p>Install from a local folder or a git repository using <code>/extensions</code> or <code>zunk install</code>. Before anything loads, zunk stages the files, hashes them, and shows the permissions and overrides they ask for.</p>
+<p>If an approved extension changes on disk later, zunk shows a diff of the modified files so you can approve the change or restore the previous version.</p>
 <pre class="cmd"><code>zunk install https://github.com/briar-systems/zunk-ext-rust</code></pre>
 </div>
-<figure class="shot">
+<div class="pane-media">
+<figure class="shot-card">
 <a href="/assets/shot/install-dark.webp">
-<span class="caption">/extensions<span>Full size ↗</span></span>
+<span class="shot-cap">/extensions review<span>Full size <span class="arr" aria-hidden="true">↗</span></span></span>
 <picture>
+<source media="(max-width: 640px) and (prefers-color-scheme: light)" srcset="/assets/shot/install-light-narrow.webp" width="1160" height="1616">
 <source media="(max-width: 640px)" srcset="/assets/shot/install-dark-narrow.webp" width="1160" height="1616">
-<img src="/assets/shot/install-dark.webp" width="2096" height="1520" alt="The install screen lists the files in atomic and shows that it overrides the agent loop." loading="lazy">
+<source media="(prefers-color-scheme: light)" srcset="/assets/shot/install-light.webp" width="2096" height="1520">
+<img src="/assets/shot/install-dark.webp" width="2096" height="1520" alt="The /extensions review screen listing the files in atomic, showing no extra permissions, and flagging that it takes over the agent loop.">
 </picture>
 </a>
 </figure>
+</div>
 </section>
 
-<section class="band">
-<div class="say">
-<h2 id="languages">Language servers</h2>
-<p>Install the server listed for your language, then add its extension. The model can ask the server for errors, definitions and references. zunk asks before starting the server for the first time in each project.</p>
-</div>
-<table class="langs stack">
+<section class="pane-full" id="languages">
+<h2>Language servers</h2>
+<p>Languages are extensions too. Install the server for your language, then add its extension so the model can ask for diagnostics, definitions, and references. zunk leaves language tools out when a repo has no matching files and asks before starting a server in each project.</p>
+<div class="scroll">
+<table class="stack">
 <thead><tr><th scope="col">Language</th><th scope="col">Language server</th><th scope="col">Extension</th></tr></thead>
 <tbody>
-<tr><th scope="row">C and C++</th><td>clangd</td><td><a href="https://github.com/briar-systems/zunk-ext-c">zunk-ext-c</a></td></tr>
-<tr><th scope="row">C#</th><td>roslyn-language-server</td><td><a href="https://github.com/briar-systems/zunk-ext-csharp">zunk-ext-csharp</a></td></tr>
-<tr><th scope="row">Go</th><td>gopls</td><td><a href="https://github.com/briar-systems/zunk-ext-go">zunk-ext-go</a></td></tr>
-<tr><th scope="row">Java</th><td>jdtls</td><td><a href="https://github.com/briar-systems/zunk-ext-java">zunk-ext-java</a></td></tr>
-<tr><th scope="row">Mach</th><td>mach</td><td><a href="https://github.com/briar-systems/zunk-ext-mach">zunk-ext-mach</a></td></tr>
-<tr><th scope="row">mevl</th><td>mevl</td><td><a href="https://github.com/briar-systems/zunk-ext-mevl">zunk-ext-mevl</a></td></tr>
-<tr><th scope="row">Python</th><td>pyright</td><td><a href="https://github.com/briar-systems/zunk-ext-python">zunk-ext-python</a></td></tr>
-<tr><th scope="row">Rust</th><td>rust-analyzer</td><td><a href="https://github.com/briar-systems/zunk-ext-rust">zunk-ext-rust</a></td></tr>
-<tr><th scope="row">TypeScript and JavaScript</th><td>tsc, from TypeScript 7</td><td><a href="https://github.com/briar-systems/zunk-ext-typescript">zunk-ext-typescript</a></td></tr>
-<tr><th scope="row">Zig</th><td>zls</td><td><a href="https://github.com/briar-systems/zunk-ext-zig">zunk-ext-zig</a></td></tr>
+<tr><th scope="row">C and C++</th><td><code>clangd</code></td><td><a href="https://github.com/briar-systems/zunk-ext-c">zunk-ext-c</a></td></tr>
+<tr><th scope="row">C#</th><td><code>roslyn-language-server</code></td><td><a href="https://github.com/briar-systems/zunk-ext-csharp">zunk-ext-csharp</a></td></tr>
+<tr><th scope="row">Go</th><td><code>gopls</code></td><td><a href="https://github.com/briar-systems/zunk-ext-go">zunk-ext-go</a></td></tr>
+<tr><th scope="row">Java</th><td><code>jdtls</code></td><td><a href="https://github.com/briar-systems/zunk-ext-java">zunk-ext-java</a></td></tr>
+<tr><th scope="row">mach</th><td><code>mach</code></td><td><a href="https://github.com/briar-systems/zunk-ext-mach">zunk-ext-mach</a></td></tr>
+<tr><th scope="row">mevl</th><td><code>mevl</code></td><td><a href="https://github.com/briar-systems/zunk-ext-mevl">zunk-ext-mevl</a></td></tr>
+<tr><th scope="row">Python</th><td><code>pyright</code></td><td><a href="https://github.com/briar-systems/zunk-ext-python">zunk-ext-python</a></td></tr>
+<tr><th scope="row">Rust</th><td><code>rust-analyzer</code></td><td><a href="https://github.com/briar-systems/zunk-ext-rust">zunk-ext-rust</a></td></tr>
+<tr><th scope="row">TypeScript and JavaScript</th><td><code>tsc</code> (TypeScript 7)</td><td><a href="https://github.com/briar-systems/zunk-ext-typescript">zunk-ext-typescript</a></td></tr>
+<tr><th scope="row">Zig</th><td><code>zls</code></td><td><a href="https://github.com/briar-systems/zunk-ext-zig">zunk-ext-zig</a></td></tr>
 </tbody>
 </table>
+</div>
+<p class="more"><a href="/docs/languages.html">Language server guide</a></p>
 </section>
 
-<section class="band">
-<div class="say">
-<h2 id="editor">Use zunk in mide</h2>
-<p>The <a href="https://github.com/briar-systems/mide">mide</a> extension shares your current file and selection with the model. In the editor, you can follow along as zunk reads and edits files.</p>
+<section class="pane-split alt even top-align" id="editor">
+<div class="pane-copy">
+<h2>Using zunk with mide</h2>
+<p>If you use <a href="https://github.com/briar-systems/mide">mide</a>, <code>zunk-ext-mide</code> shares your current file and selection with the model and lets you follow along as zunk reads and edits files.</p>
 <pre class="cmd"><code>zunk install https://github.com/briar-systems/zunk-ext-mide</code></pre>
 </div>
-</section>
-
-<section class="band split">
-<div class="say">
-<h2>Copy a built-in extension</h2>
-<p>This command copies the agent loop into <code>my/loop</code>. Add the settings it prints to <code>zunk.toml</code> to use your copy.</p>
-<pre class="cmd"><code>zunk eject loop my/loop</code></pre>
-</div>
-<div class="say">
-<h2>Add commands and views</h2>
-<p>Extensions can add commands, settings, sidebar sections and full pages. The built-in extensions use the same API.</p>
-<p class="more"><a href="/docs/extensions.html">Write an extension</a></p>
-</div>
-</section>
-
-<section class="band last">
+<div class="pane-copy">
 <h2>Install zunk</h2>
+<p>Install the binary and run <code>zunk list</code> to see every extension and the permissions it holds.</p>
 {{install}}
+</div>
 </section>

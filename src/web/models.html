@@ -1,63 +1,75 @@
-<section class="opening models">
-<div>
-<p class="label">Models</p>
-<h1>Models, usage and costs</h1>
-<p class="lead">Use <code>/provider</code> to connect an account, add an API key or find a local model. Switch models with <code>/model</code>. If a provider hits a limit, zunk stops the turn rather than switching providers.</p>
-</div>
+<section class="sub-head">
+<p class="eyebrow"><span class="chip chip-blue" aria-hidden="true"></span>Models</p>
+<h1>Use the models you already have</h1>
+<p class="lead">Model routing, providers, usage tracking, compaction, and subagents are all pre-packaged extensions. Connect a ChatGPT plan, API keys, local servers, or a custom provider under <code>/provider</code>, and switch models mid-session with <code>/model</code> without silent provider fallback.</p>
+<nav class="jump" aria-label="On this page">
+<a href="#providers">Providers</a>
+<a href="#usage">Usage and limits</a>
+<a href="#compaction">Compaction and subagents</a>
+</nav>
 </section>
 
-<section class="band">
-<h2>Supported providers</h2>
+<section class="pane-full alt" id="providers">
+<h2>Providers</h2>
+<p>Credentials stay in user-only files under <code>~/.zunk/secret</code> and never go into the session journal. You can keep several providers and accounts connected at once.</p>
+<div class="scroll">
 <table class="ways stack">
-<thead><tr><th scope="col">Provider</th><th scope="col">What you need</th><th scope="col">How you pay</th></tr></thead>
+<thead><tr><th scope="col">Provider</th><th scope="col">How you connect</th><th scope="col">Notes</th></tr></thead>
 <tbody>
-<tr><th scope="row">ChatGPT</th><td>Sign in through OpenAI with your ChatGPT account.</td><td>Counts toward your plan</td></tr>
-<tr><th scope="row">Claude</th><td>Use an Anthropic API key, not a Claude subscription.</td><td>By usage</td></tr>
-<tr><th scope="row">OpenAI, Gemini, OpenRouter, Groq, Mistral, DeepSeek</th><td>Enter an API key or set an environment variable.</td><td>By usage</td></tr>
-<tr><th scope="row">Ollama, LM Studio</th><td>Start the app locally so zunk can detect it.</td><td>No API fee for local models</td></tr>
-<tr><th scope="row">Other providers</th><td>Add an OpenAI-compatible URL or install a provider extension.</td><td>Depends on the provider</td></tr>
+<tr><th scope="row">ChatGPT</th><td>Sign in through OpenAI's local-app login.</td><td>Counts toward your existing ChatGPT plan.</td></tr>
+<tr><th scope="row">Claude</th><td>Anthropic API key (not a Claude web subscription).</td><td>Billed by usage, with prompt caching and built-in pricing.</td></tr>
+<tr><th scope="row">OpenAI, Gemini, OpenRouter, Groq, Mistral, DeepSeek</th><td>Enter a key in <code>/provider</code> or point at an env var.</td><td>Billed by usage.</td></tr>
+<tr><th scope="row">Ollama and LM Studio</th><td>Detected automatically while running locally.</td><td>No API fee. Reads the actual loaded context window.</td></tr>
+<tr><th scope="row">Custom or extension</th><td>Add any OpenAI-compatible URL, or write a <code>provider.*</code> extension in mevl.</td><td>Depends on your host or extension.</td></tr>
 </tbody>
 </table>
+</div>
 </section>
 
-<section class="band split">
-<div class="say">
-<h2>Track usage</h2>
-<p>Open <code>/usage</code> for token counts and costs for the last turn, the current session and all sessions combined. The sidebar shows the last five hours of usage and how much subagents used in the current turn.</p>
-<p>zunk uses provider prices when available and a built-in price list for Claude. If the cost is unknown, you can enter prices in <code>zunk.toml</code>.</p>
+<section class="pane-split even top-align" id="usage">
+<div class="pane-copy">
+<h2>Usage and cost</h2>
+<p>Open <code>/usage</code> to see tokens, separate cached input, cost, and provider limits for the last turn, the session, and all sessions combined. Cached input costs less, so it is shown beside regular tokens instead of added into them.</p>
+<p>Nothing is guessed. Where a provider does not report prices, zunk marks cost as unknown unless you add rates under <code>[setting.usage]</code>.</p>
 </div>
-<div class="say">
-<h2>Set limits per turn</h2>
-<p>Limit requests, tokens, time or cost. zunk checks cost after each response, so a turn can exceed the limit. The 30-day budget below only triggers a warning.</p>
-<div class="files"><p class="name">zunk.toml</p>
+<div class="pane-copy">
+<h2>Turn limits and budget</h2>
+<p>Turns have no default step cap. For unattended runs or tight spending limits, cap cost, tokens, requests, or time per turn. Cost and token caps are checked after each model response and stop the turn if a model reports no price or token count.</p>
+<div class="code-card">
+<p class="file-name">zunk.toml<span>turn limits and pricing</span></p>
 <pre><code>[setting.loop]
-<em># dollars per turn</em>
-max_cost = 2.5
+<em># hard limits per turn (0 disables)</em>
+max_cost    = 2.5
+max_tokens  = 250000
+max_steps   = 40
+max_seconds = 600
 
 [setting.usage]
-<em># warning, per 30 days</em>
-budget = 50</code></pre></div>
+<em># warning per 30 days</em>
+budget = 50
+prices = { <i>"qwen*"</i> = { input = 0.3, output = 1.2 } }</code></pre>
+</div>
 </div>
 </section>
 
-<section class="band split turn">
-<div class="say">
-<h2>Manage long conversations</h2>
-<p>By default, zunk asks the model to summarize older messages at 100,000 tokens or sooner for smaller context windows. The full conversation stays visible. Use <code>/summary</code> to edit the summary or change the threshold.</p>
-<p>Subagents work in separate conversations. They return their answers rather than adding every file they read to your conversation.</p>
+<section class="pane-split alt flip" id="compaction">
+<div class="pane-copy">
+<h2>Compaction and subagents</h2>
+<p>Every request resends the conversation, so zunk compacts older turns automatically at 100,000 tokens (or sooner on smaller windows). Your recent messages stay verbatim, the full history stays in the journal, and <code>/summary</code> lets you edit or undo the summary.</p>
+<p>Subagents run in separate conversations with configurable models, tools, and optional git worktrees. They hand back only their answer while still going through your approval rules.</p>
+<p class="more"><a href="/docs/#models">Models and usage in the guide</a></p>
 </div>
-<figure class="shot">
+<div class="pane-media">
+<figure class="shot-card">
 <a href="/assets/shot/agents-dark.webp">
-<span class="caption">/agents<span>Full size ↗</span></span>
+<span class="shot-cap">/agents<span>Full size <span class="arr" aria-hidden="true">↗</span></span></span>
 <picture>
+<source media="(max-width: 640px) and (prefers-color-scheme: light)" srcset="/assets/shot/agents-light-narrow.webp" width="1160" height="1616">
 <source media="(max-width: 640px)" srcset="/assets/shot/agents-dark-narrow.webp" width="1160" height="1616">
-<img src="/assets/shot/agents-dark.webp" width="2096" height="1520" alt="The /agents page shows two subagents and the steps and token count for the completed task." loading="lazy">
+<source media="(prefers-color-scheme: light)" srcset="/assets/shot/agents-light.webp" width="2096" height="1520">
+<img src="/assets/shot/agents-dark.webp" width="2096" height="1520" alt="The /agents view showing two subagents along with step counts, token usage, and the completed exploration answer.">
 </picture>
 </a>
 </figure>
-</section>
-
-<section class="band last">
-<h2>Install zunk</h2>
-{{install}}
+</div>
 </section>

@@ -82,25 +82,23 @@ function docs(layout, source, version) {
     const inPage = headings.filter((h) => h.level <= 3).map((h) => '<li><a' + (h.level === 3 ? ' class="sub"' : "") + ' href="#' + h.id + '">' + esc(h.text) + "</a></li>").join("\n");
     const body = `<div class="docs">
 <a class="skip" href="#article">Skip to article</a>
-<div class="index">
-<nav class="chapters" aria-label="Docs">
-<h2 class="label">Docs <span class="version">v${esc(version)}</span></h2>
-<button class="toggle" aria-expanded="false" aria-controls="chapters">Docs <span class="version">v${esc(version)}</span></button>
+<nav class="docs-chapters" aria-label="Docs">
+<h2 class="label"><span class="chip chip-green" aria-hidden="true"></span>Docs <span class="version">v${esc(version)}</span></h2>
+<button type="button" class="toggle" aria-expanded="false" aria-controls="chapters">Docs <span class="version">v${esc(version)}</span></button>
 <ul id="chapters">
 ${list}
 </ul>
 </nav>
-<nav class="on-page" aria-label="On this page">
+<article id="article">
+${html}
+</article>
+<nav class="docs-outline" aria-label="On this page">
 <h2 class="label">On this page</h2>
-<button class="toggle" aria-expanded="false" aria-controls="sections">On this page</button>
+<button type="button" class="toggle" aria-expanded="false" aria-controls="sections">On this page</button>
 <ul id="sections">
 ${inPage}
 </ul>
 </nav>
-</div>
-<article id="article">
-${html}
-</article>
 </div>`;
     const page = { name: "docs", path: address(doc), title: doc.name + " - zunk docs", about: doc.about, body };
     fs.writeFileSync(path.join(PUBLIC, "docs", doc.to), whole(layout, page, version));

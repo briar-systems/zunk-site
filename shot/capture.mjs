@@ -24,7 +24,7 @@ const { chromium } = require("playwright-core")
 
 // the colors of the terminal itself. all others come from zunk
 const COLORS = {
-    dark: { background: "#101014", foreground: "#dedede", cursor: "#dedede", cursorAccent: "#101014" },
+    dark: { background: "#080808", foreground: "#e5e5e5", cursor: "#e5e5e5", cursorAccent: "#080808" },
     light: { background: "#fafafa", foreground: "#222222", cursor: "#222222", cursorAccent: "#fafafa" },
 }
 const FONT_SIZE = 15

@@ -1,0 +1,664 @@
+# 2D Eulerian stable fluid simulation compiled to freestanding wasm32.
+# simulates velocity advection, vorticity confinement, Jacobi pressure
+# projection, and four dye channels mapped to terminal character cells.
+#
+# each output cell occupies 4 bytes: [glyph, tone, energy, flags].
+#   glyph: 0 empty, 1 dot, 2 tilde, 3 dash, 4 bar, 5 slash, 6 bslash,
+#          7 colon, 8 plus, 9 shade1, 10 shade2, 11 shade3, 12 hash
+#   tone:  0 neutral, 1 red, 2 green, 3 blue, 4 yellow
+#   energy: 0..255
+#   flags: always 0
+
+val MAX_COLS:  i32 = 120;
+val MAX_ROWS:  i32 = 52;
+val MAX_CELLS: i32 = 6240;
+val BUF_BYTES: i32 = 24960;
+
+val VEL_LIMIT: f32 = 18.0;
+val DYE_LIMIT: f32 = 1.8;
+val SIM_DT:    f32 = 0.36;
+val VEL_DAMP:  f32 = 0.985;
+val DYE_DECAY: f32 = 0.982;
+val VORT_EPS:  f32 = 1.85;
+val PI_F32:    f32 = 3.1415927;
+val TAU_F32:   f32 = 6.2831855;
+
+var cols:  i32 = 96;
+var rows:  i32 = 40;
+var frame: u32 = 0;
+
+var u:       [6240]f32;
+var v:       [6240]f32;
+var u_prev:  [6240]f32;
+var v_prev:  [6240]f32;
+var p:       [6240]f32;
+var div:     [6240]f32;
+var curl:    [6240]f32;
+var d1:      [6240]f32;
+var d2:      [6240]f32;
+var d3:      [6240]f32;
+var d4:      [6240]f32;
+var d_prev:  [6240]f32;
+var out_buf: [24960]u8;
+
+# clamp a signed 32-bit integer to [lo, hi]
+# ---
+# val_in: value to clamp
+# lo:     lower bound
+# hi:     upper bound
+# ret:    clamped integer
+fun clamp_i32(val_in: i32, lo: i32, hi: i32) i32 {
+    if (val_in < lo) { ret lo; }
+    if (val_in > hi) { ret hi; }
+    ret val_in;
+}
+
+# sanitize and clamp a 32-bit float to [lo, hi], replacing NaN with 0.0
+# ---
+# x:   input float
+# lo:  lower bound
+# hi:  upper bound
+# ret: finite clamped float
+fun clamp_f32(x: f32, lo: f32, hi: f32) f32 {
+    if (!(x == x)) { ret 0.0; }
+    if (x < lo)    { ret lo; }
+    if (x > hi)    { ret hi; }
+    ret x;
+}
+
+# compute the absolute value of a 32-bit float, returning 0.0 on NaN
+# ---
+# x:   input float
+# ret: non-negative float
+fun abs_f32(x: f32) f32 {
+    if (!(x == x)) { ret 0.0; }
+    if (x < 0.0)   { ret 0.0 - x; }
+    ret x;
+}
+
+# compute the floor of a finite 32-bit float as i32
+# ---
+# x:   input float
+# ret: greatest integer <= x
+fun floor_i32(x: f32) i32 {
+    if (!(x == x)) { ret 0; }
+    val i: i32 = x::i32;
+    if ((i::f32) > x) { ret i - 1; }
+    ret i;
+}
+
+# approximate square root of a non-negative 32-bit float using Newton iteration
+# ---
+# x:   input float
+# ret: approximate sqrt(x), or 0.0 for <= 0.0 / NaN
+fun sqrt_f32(x: f32) f32 {
+    if (!(x == x) || x <= 0.0) { ret 0.0; }
+    var g: f32 = x;
+    if (g < 1.0)  { g = 1.0; }
+    or (g > 16.0) { g = g * 0.25; }
+    var i: i32 = 0;
+    for (i < 8) {
+        g = 0.5 * (g + x / g);
+        i = i + 1;
+    }
+    if (!(g == g)) { ret 0.0; }
+    ret g;
+}
+
+# fast sine approximation for ambient emitter modulation
+# ---
+# x:   angle in radians
+# ret: approximate sin(x) in [-1.0, 1.0]
+fun sin_f32(x: f32) f32 {
+    if (!(x == x)) { ret 0.0; }
+    val turns: i32 = floor_i32((x + PI_F32) / TAU_F32);
+    val a:     f32 = x - (turns::f32) * TAU_F32;
+    val y:     f32 = (4.0 / PI_F32) * a - (4.0 / (PI_F32 * PI_F32)) * a * abs_f32(a);
+    val s:     f32 = 0.225 * (y * abs_f32(y) - y) + y;
+    ret clamp_f32(s, -1.0, 1.0);
+}
+
+# cosine approximation derived from sin_f32
+# ---
+# x:   angle in radians
+# ret: approximate cos(x) in [-1.0, 1.0]
+fun cos_f32(x: f32) f32 {
+    ret sin_f32(x + 1.5707963);
+}
+
+# compute flattened row-major grid index
+# ---
+# x:   column index
+# y:   row index
+# ret: linear index y * cols + x
+fun cell_idx(x: i32, y: i32) i32 {
+    ret y * cols + x;
+}
+
+# zero all simulation and output buffers for the active grid dimensions
+fun clear_fields() {
+    val total: i32 = cols * rows;
+    var i:     i32 = 0;
+    for (i < total) {
+        u[i]      = 0.0;
+        v[i]      = 0.0;
+        u_prev[i] = 0.0;
+        v_prev[i] = 0.0;
+        p[i]      = 0.0;
+        div[i]    = 0.0;
+        curl[i]   = 0.0;
+        d1[i]     = 0.0;
+        d2[i]     = 0.0;
+        d3[i]     = 0.0;
+        d4[i]     = 0.0;
+        d_prev[i] = 0.0;
+        val o: i32 = i * 4;
+        out_buf[o]     = 0;
+        out_buf[o + 1] = 0;
+        out_buf[o + 2] = 0;
+        out_buf[o + 3] = 0;
+        i              = i + 1;
+    }
+}
+
+# apply radial velocity and dye impulse into a chosen tone channel
+# ---
+# cx:     center column
+# cy:     center row
+# fx:     horizontal velocity impulse
+# fy:     vertical velocity impulse
+# tone:   dye channel 1..4
+# radius: kernel radius clamped to [1, 8]
+# amount: peak dye injection at kernel center
+fun inject_splat(cx: i32, cy: i32, fx: f32, fy: f32, tone: i32, radius: i32, amount: f32) {
+    val r:   i32 = clamp_i32(radius, 1, 8);
+    val r_f: f32 = r::f32;
+    val r2:  f32 = r_f * r_f + 0.5;
+    val sx:  f32 = clamp_f32(fx, 0.0 - VEL_LIMIT, VEL_LIMIT);
+    val sy:  f32 = clamp_f32(fy, 0.0 - VEL_LIMIT, VEL_LIMIT);
+    val amt: f32 = clamp_f32(amount, 0.0, DYE_LIMIT);
+
+    val min_y: i32 = clamp_i32(cy - r, 1, rows - 2);
+    val max_y: i32 = clamp_i32(cy + r, 1, rows - 2);
+    val min_x: i32 = clamp_i32(cx - r, 1, cols - 2);
+    val max_x: i32 = clamp_i32(cx + r, 1, cols - 2);
+
+    var yy: i32 = min_y;
+    for (yy <= max_y) {
+        val dy:  f32 = (yy - cy)::f32;
+        val dy2: f32 = dy * dy;
+        var xx:  i32 = min_x;
+        for (xx <= max_x) {
+            val dx:    f32 = (xx - cx)::f32;
+            val dist2: f32 = dx * dx + dy2;
+            if (dist2 <= r2) {
+                val falloff: f32 = 1.0 - dist2 / r2;
+                val w:       f32 = falloff * falloff;
+                val idx:     i32 = cell_idx(xx, yy);
+
+                u[idx] = clamp_f32(u[idx] + sx * w, 0.0 - VEL_LIMIT, VEL_LIMIT);
+                v[idx] = clamp_f32(v[idx] + sy * w, 0.0 - VEL_LIMIT, VEL_LIMIT);
+
+                val add_d: f32 = amt * w;
+                if (tone == 1) { d1[idx] = clamp_f32(d1[idx] + add_d, 0.0, DYE_LIMIT); }
+                or (tone == 2) { d2[idx] = clamp_f32(d2[idx] + add_d, 0.0, DYE_LIMIT); }
+                or (tone == 3) { d3[idx] = clamp_f32(d3[idx] + add_d, 0.0, DYE_LIMIT); }
+                or             { d4[idx] = clamp_f32(d4[idx] + add_d, 0.0, DYE_LIMIT); }
+            }
+            xx = xx + 1;
+        }
+        yy = yy + 1;
+    }
+}
+
+# enforce boundary conditions on a scalar field by copying inner neighbors
+# ---
+# field: pointer to scalar grid
+fun set_bnd_scalar(field: *f32) {
+    var x: i32 = 1;
+    for (x < cols - 1) {
+        field[cell_idx(x, 0)]        = field[cell_idx(x, 1)];
+        field[cell_idx(x, rows - 1)] = field[cell_idx(x, rows - 2)];
+        x                            = x + 1;
+    }
+
+    var y: i32 = 1;
+    for (y < rows - 1) {
+        field[cell_idx(0, y)]        = field[cell_idx(1, y)];
+        field[cell_idx(cols - 1, y)] = field[cell_idx(cols - 2, y)];
+        y                            = y + 1;
+    }
+
+    field[cell_idx(0, 0)]               = 0.5 * (field[cell_idx(1, 0)] + field[cell_idx(0, 1)]);
+    field[cell_idx(cols - 1, 0)]        = 0.5 * (field[cell_idx(cols - 2, 0)] + field[cell_idx(cols - 1, 1)]);
+    field[cell_idx(0, rows - 1)]        = 0.5 * (field[cell_idx(1, rows - 1)] + field[cell_idx(0, rows - 2)]);
+    field[cell_idx(cols - 1, rows - 1)] = 0.5 * (field[cell_idx(cols - 2, rows - 1)] + field[cell_idx(cols - 1, rows - 2)]);
+}
+
+# enforce reflecting no-penetration boundaries on the velocity field
+fun set_bnd_velocity() {
+    var x: i32 = 1;
+    for (x < cols - 1) {
+        u[cell_idx(x, 0)]        = u[cell_idx(x, 1)];
+        u[cell_idx(x, rows - 1)] = u[cell_idx(x, rows - 2)];
+        v[cell_idx(x, 0)]        = 0.0 - v[cell_idx(x, 1)];
+        v[cell_idx(x, rows - 1)] = 0.0 - v[cell_idx(x, rows - 2)];
+        x                        = x + 1;
+    }
+
+    var y: i32 = 1;
+    for (y < rows - 1) {
+        u[cell_idx(0, y)]        = 0.0 - u[cell_idx(1, y)];
+        u[cell_idx(cols - 1, y)] = 0.0 - u[cell_idx(cols - 2, y)];
+        v[cell_idx(0, y)]        = v[cell_idx(1, y)];
+        v[cell_idx(cols - 1, y)] = v[cell_idx(cols - 2, y)];
+        y                        = y + 1;
+    }
+
+    u[cell_idx(0, 0)]               = 0.0;
+    v[cell_idx(0, 0)]               = 0.0;
+    u[cell_idx(cols - 1, 0)]        = 0.0;
+    v[cell_idx(cols - 1, 0)]        = 0.0;
+    u[cell_idx(0, rows - 1)]        = 0.0;
+    v[cell_idx(0, rows - 1)]        = 0.0;
+    u[cell_idx(cols - 1, rows - 1)] = 0.0;
+    v[cell_idx(cols - 1, rows - 1)] = 0.0;
+}
+
+# inject subtle perimeter jets across four alternating colored emitters
+fun apply_ambient_jets() {
+    val t:     f32 = (frame::f32) * 0.055;
+    val phase: u32 = (frame / 16) & 3;
+
+    # left-upper emitter (red)
+    val e1: f32 = 0.14 + 0.05 * sin_f32(t);
+    val a1: f32 = sin_f32(t * 0.7) * 0.85;
+    inject_splat(4, rows / 3, 2.2, a1, 1, 3, e1);
+
+    # top-right emitter (green)
+    val e2: f32 = 0.14 + 0.05 * cos_f32(t * 0.9);
+    val a2: f32 = cos_f32(t * 0.6) * 1.1;
+    inject_splat((cols * 2) / 3, 3, a2, 1.5, 2, 3, e2);
+
+    # right-lower emitter (blue)
+    val e3: f32 = 0.14 + 0.05 * sin_f32(t + 1.7);
+    val a3: f32 = sin_f32(t * 0.8 + 1.1) * 0.85;
+    inject_splat(cols - 5, (rows * 2) / 3, -2.2, a3, 3, 3, e3);
+
+    # bottom-left emitter (yellow)
+    val e4: f32 = 0.14 + 0.05 * cos_f32(t + 2.4);
+    val a4: f32 = cos_f32(t * 0.65 + 0.8) * 1.1;
+    inject_splat(cols / 3, rows - 4, a4, -1.5, 4, 3, e4);
+
+    # gentle rotating pulse alternating across the four tones
+    if ((frame % 16) == 0) {
+        val tone: i32 = (((phase::i32) / 1) % 4) + 1;
+        if (tone == 1) { inject_splat(6, rows / 3, 3.0, 0.5, 1, 4, 0.65); }
+        or (tone == 2) { inject_splat((cols * 2) / 3, 4, -0.6, 2.2, 2, 4, 0.65); }
+        or (tone == 3) { inject_splat(cols - 7, (rows * 2) / 3, -3.0, -0.5, 3, 4, 0.65); }
+        or             { inject_splat(cols / 3, rows - 5, 0.6, -2.2, 4, 4, 0.65); }
+    }
+}
+
+# compute curl and apply vorticity confinement force to preserve swirls
+fun apply_vorticity() {
+    var y: i32 = 1;
+    for (y < rows - 1) {
+        var x: i32 = 1;
+        for (x < cols - 1) {
+            val idx:   i32 = cell_idx(x, y);
+            val dv_dx: f32 = 0.5 * (v[idx + 1] - v[idx - 1]);
+            val du_dy: f32 = 0.5 * (u[idx + cols] - u[idx - cols]);
+            curl[idx] = clamp_f32(dv_dx - du_dy, -40.0, 40.0);
+            x         = x + 1;
+        }
+        y = y + 1;
+    }
+
+    y = 1;
+    for (y < rows - 1) {
+        var x: i32 = 1;
+        for (x < cols - 1) {
+            val idx:   i32 = cell_idx(x, y);
+            val dw_dx: f32 = 0.5 * (abs_f32(curl[idx + 1]) - abs_f32(curl[idx - 1]));
+            val dw_dy: f32 = 0.5 * (abs_f32(curl[idx + cols]) - abs_f32(curl[idx - cols]));
+            val len:   f32 = sqrt_f32(dw_dx * dw_dx + dw_dy * dw_dy) + 0.0001;
+            val nx:    f32 = dw_dx / len;
+            val ny:    f32 = dw_dy / len;
+            val w:     f32 = curl[idx];
+            val fx:    f32 = VORT_EPS * ny * w;
+            val fy:    f32 = VORT_EPS * (0.0 - nx) * w;
+
+            u[idx] = clamp_f32(u[idx] + SIM_DT * fx, 0.0 - VEL_LIMIT, VEL_LIMIT);
+            v[idx] = clamp_f32(v[idx] + SIM_DT * fy, 0.0 - VEL_LIMIT, VEL_LIMIT);
+            x      = x + 1;
+        }
+        y = y + 1;
+    }
+    set_bnd_velocity();
+}
+
+# enforce incompressibility via divergence, 6 Jacobi passes, and gradient subtraction
+fun project_velocity() {
+    val total: i32 = cols * rows;
+    var i:     i32 = 0;
+    for (i < total) {
+        p[i]      = 0.0;
+        u_prev[i] = 0.0;
+        div[i]    = 0.0;
+        i         = i + 1;
+    }
+
+    var y: i32 = 1;
+    for (y < rows - 1) {
+        var x: i32 = 1;
+        for (x < cols - 1) {
+            val idx: i32 = cell_idx(x, y);
+            val d:   f32 = -0.5 * ((u[idx + 1] - u[idx - 1]) + (v[idx + cols] - v[idx - cols]));
+            div[idx] = clamp_f32(d, -40.0, 40.0);
+            x        = x + 1;
+        }
+        y = y + 1;
+    }
+    set_bnd_scalar(?div[0]);
+    set_bnd_scalar(?p[0]);
+
+    # 6 Jacobi pressure solver iterations alternating p and u_prev scratch
+    var iter: i32 = 0;
+    for (iter < 6) {
+        y = 1;
+        for (y < rows - 1) {
+            var x: i32 = 1;
+            for (x < cols - 1) {
+                val idx: i32 = cell_idx(x, y);
+                val sum: f32 = div[idx] + p[idx - 1] + p[idx + 1] + p[idx - cols] + p[idx + cols];
+                u_prev[idx] = clamp_f32(0.25 * sum, -80.0, 80.0);
+                x           = x + 1;
+            }
+            y = y + 1;
+        }
+        set_bnd_scalar(?u_prev[0]);
+
+        i = 0;
+        for (i < total) {
+            p[i] = u_prev[i];
+            i    = i + 1;
+        }
+        iter = iter + 1;
+    }
+
+    y = 1;
+    for (y < rows - 1) {
+        var x: i32 = 1;
+        for (x < cols - 1) {
+            val idx: i32 = cell_idx(x, y);
+            val gx:  f32 = 0.5 * (p[idx + 1] - p[idx - 1]);
+            val gy:  f32 = 0.5 * (p[idx + cols] - p[idx - cols]);
+            u[idx] = clamp_f32(u[idx] - gx, 0.0 - VEL_LIMIT, VEL_LIMIT);
+            v[idx] = clamp_f32(v[idx] - gy, 0.0 - VEL_LIMIT, VEL_LIMIT);
+            x      = x + 1;
+        }
+        y = y + 1;
+    }
+    set_bnd_velocity();
+}
+
+# semi-Lagrangian bilinear backtrace advection for a single scalar grid
+# ---
+# src:   source field before advection
+# dst:   destination field after advection
+# decay: multiplicative retention factor per frame
+# lo:    minimum allowed value
+# hi:    maximum allowed value
+fun advect_scalar(src: *f32, dst: *f32, decay: f32, lo: f32, hi: f32) {
+    val max_sx: f32 = (cols - 2)::f32 + 0.5;
+    val max_sy: f32 = (rows - 2)::f32 + 0.5;
+
+    var y: i32 = 1;
+    for (y < rows - 1) {
+        var x: i32 = 1;
+        for (x < cols - 1) {
+            val idx: i32 = cell_idx(x, y);
+            val sx:  f32 = clamp_f32((x::f32) - SIM_DT * u[idx], 0.5, max_sx);
+            val sy:  f32 = clamp_f32((y::f32) - SIM_DT * v[idx], 0.5, max_sy);
+
+            val x0: i32 = clamp_i32(floor_i32(sx), 0, cols - 2);
+            val y0: i32 = clamp_i32(floor_i32(sy), 0, rows - 2);
+            val x1: i32 = x0 + 1;
+            val y1: i32 = y0 + 1;
+
+            val tx:  f32 = clamp_f32(sx - (x0::f32), 0.0, 1.0);
+            val ty:  f32 = clamp_f32(sy - (y0::f32), 0.0, 1.0);
+            val itx: f32 = 1.0 - tx;
+            val ity: f32 = 1.0 - ty;
+
+            val i00: i32 = cell_idx(x0, y0);
+            val i10: i32 = cell_idx(x1, y0);
+            val i01: i32 = cell_idx(x0, y1);
+            val i11: i32 = cell_idx(x1, y1);
+
+            val top:     f32 = itx * src[i00] + tx * src[i10];
+            val bot:     f32 = itx * src[i01] + tx * src[i11];
+            val val_out: f32 = (ity * top + ty * bot) * decay;
+
+            dst[idx] = clamp_f32(val_out, lo, hi);
+            x        = x + 1;
+        }
+        y = y + 1;
+    }
+}
+
+# advect velocity and all four dye channels with damping and decay
+fun advect_all() {
+    val total: i32 = cols * rows;
+    var i:     i32 = 0;
+    for (i < total) {
+        u_prev[i] = u[i];
+        v_prev[i] = v[i];
+        i         = i + 1;
+    }
+
+    advect_scalar(?u_prev[0], ?u[0], VEL_DAMP, 0.0 - VEL_LIMIT, VEL_LIMIT);
+    advect_scalar(?v_prev[0], ?v[0], VEL_DAMP, 0.0 - VEL_LIMIT, VEL_LIMIT);
+    set_bnd_velocity();
+
+    # advect each dye channel through d_prev
+    i = 0;
+    for (i < total) {
+        d_prev[i] = d1[i];
+        i         = i + 1;
+    }
+    advect_scalar(?d_prev[0], ?d1[0], DYE_DECAY, 0.0, DYE_LIMIT);
+    set_bnd_scalar(?d1[0]);
+
+    i = 0;
+    for (i < total) {
+        d_prev[i] = d2[i];
+        i         = i + 1;
+    }
+    advect_scalar(?d_prev[0], ?d2[0], DYE_DECAY, 0.0, DYE_LIMIT);
+    set_bnd_scalar(?d2[0]);
+
+    i = 0;
+    for (i < total) {
+        d_prev[i] = d3[i];
+        i         = i + 1;
+    }
+    advect_scalar(?d_prev[0], ?d3[0], DYE_DECAY, 0.0, DYE_LIMIT);
+    set_bnd_scalar(?d3[0]);
+
+    i = 0;
+    for (i < total) {
+        d_prev[i] = d4[i];
+        i         = i + 1;
+    }
+    advect_scalar(?d_prev[0], ?d4[0], DYE_DECAY, 0.0, DYE_LIMIT);
+    set_bnd_scalar(?d4[0]);
+}
+
+# map local velocity vector to a directional flow glyph (2..6)
+# ---
+# vx:  horizontal velocity
+# vy:  vertical velocity
+# spd: velocity magnitude
+# w:   local curl magnitude
+# ret: glyph code in 2..6 (~, -, |, /, \)
+fun directional_glyph(vx: f32, vy: f32, spd: f32, w: f32) u8 {
+    if (spd < 0.14 || w > 0.45) { ret 2; }
+    val ax: f32 = abs_f32(vx);
+    val ay: f32 = abs_f32(vy);
+
+    if (ax > ay * 2.1) {
+        if (spd < 0.36) { ret 2; }
+        ret 3;
+    }
+    if (ay > ax * 2.1) {
+        ret 4;
+    }
+    if ((vx > 0.0 && vy < 0.0) || (vx < 0.0 && vy > 0.0)) {
+        ret 5;
+    }
+    ret 6;
+}
+
+# pack fluid fields into out_buf as [glyph, tone, energy, flags] per cell
+fun pack_output() {
+    var y: i32 = 0;
+    for (y < rows) {
+        var x: i32 = 0;
+        for (x < cols) {
+            val idx: i32 = cell_idx(x, y);
+            val c1:  f32 = clamp_f32(d1[idx], 0.0, DYE_LIMIT);
+            val c2:  f32 = clamp_f32(d2[idx], 0.0, DYE_LIMIT);
+            val c3:  f32 = clamp_f32(d3[idx], 0.0, DYE_LIMIT);
+            val c4:  f32 = clamp_f32(d4[idx], 0.0, DYE_LIMIT);
+            val sum: f32 = c1 + c2 + c3 + c4;
+
+            var max_c: f32 = c1;
+            var dom:   u8  = 1;
+            if (c2 > max_c) {
+                max_c = c2;
+                dom   = 2;
+            }
+            if (c3 > max_c) {
+                max_c = c3;
+                dom   = 3;
+            }
+            if (c4 > max_c) {
+                max_c = c4;
+                dom   = 4;
+            }
+
+            val vx:  f32 = clamp_f32(u[idx], 0.0 - VEL_LIMIT, VEL_LIMIT);
+            val vy:  f32 = clamp_f32(v[idx], 0.0 - VEL_LIMIT, VEL_LIMIT);
+            val spd: f32 = sqrt_f32(vx * vx + vy * vy);
+            val w:   f32 = abs_f32(curl[idx]);
+
+            var glyph: u8 = 0;
+            var tone:  u8 = 0;
+            var ener:  u8 = 0;
+
+            if (sum < 0.035 && spd < 0.16) {
+                if ((x % 4) == 0 && (y % 2) == 0) {
+                    glyph = 1;
+                    tone  = 0;
+                    ener  = (46 + ((x + y * 3) % 14))::u8;
+                }
+            }
+            or (sum < 0.22) {
+                glyph = directional_glyph(vx, vy, spd, w);
+                if (max_c > 0.015) { tone = dom; }
+                val e_f: f32 = clamp_f32(48.0 + sum * 340.0 + spd * 24.0, 42.0, 196.0);
+                ener = e_f::i32::u8;
+            }
+            or {
+                tone = dom;
+                if (sum < 0.30) { glyph = 7; }
+                or (sum < 0.39) { glyph = 8; }
+                or (sum < 0.50) { glyph = 9; }
+                or (sum < 0.62) { glyph = 10; }
+                or (sum < 0.76) { glyph = 11; }
+                or              { glyph = 12; }
+                val e_f: f32 = clamp_f32(125.0 + sum * 125.0, 125.0, 255.0);
+                ener = e_f::i32::u8;
+            }
+
+            val o: i32 = idx * 4;
+            out_buf[o]     = glyph;
+            out_buf[o + 1] = tone;
+            out_buf[o + 2] = ener;
+            out_buf[o + 3] = 0;
+
+            x = x + 1;
+        }
+        y = y + 1;
+    }
+}
+
+# initialize or resize the fluid simulation grid and seed initial swirls
+# ---
+# c:   column count clamped to [16, 120]
+# r:   row count clamped to [8, 52]
+# ret: active cell count cols * rows
+#[export]
+#[symbol("init")]
+pub fun init(c: i32, r: i32) i32 {
+    cols  = clamp_i32(c, 16, MAX_COLS);
+    rows  = clamp_i32(r, 8, MAX_ROWS);
+    frame = 0;
+    clear_fields();
+
+    # seed gentle opposing swirls across all four tones so frame 0 looks alive
+    inject_splat(cols / 4, rows / 3, 4.2, 1.6, 1, 6, 1.25);
+    inject_splat((cols * 3) / 4, rows / 3, -3.8, 2.0, 2, 6, 1.25);
+    inject_splat((cols * 3) / 4, (rows * 2) / 3, -4.2, -1.6, 3, 6, 1.25);
+    inject_splat(cols / 4, (rows * 2) / 3, 3.8, -2.0, 4, 6, 1.25);
+
+    pack_output();
+    ret cols * rows;
+}
+
+# inject velocity and colored dye into the fluid at cell coordinates
+# ---
+# x:      column center
+# y:      row center
+# fx:     horizontal velocity impulse
+# fy:     vertical velocity impulse
+# tone:   1..4 dye channel, or 0 to auto-cycle across 1..4
+# radius: splat radius clamped to [1, 8]
+#[export]
+#[symbol("splat")]
+pub fun splat(x: i32, y: i32, fx: f32, fy: f32, tone: i32, radius: i32) {
+    var t: i32 = tone;
+    if (t < 1 || t > 4) {
+        t = (((frame::i32) / 16 + (x / 12) + (y / 8)) & 3) + 1;
+        if (t < 1 || t > 4) { t = 1; }
+    }
+    val cx: i32 = clamp_i32(x, 1, cols - 2);
+    val cy: i32 = clamp_i32(y, 1, rows - 2);
+    inject_splat(cx, cy, fx, fy, t, radius, 1.75);
+}
+
+# advance the fluid simulation by one frame and pack the output buffer
+# ---
+# ret: active cell count cols * rows
+#[export]
+#[symbol("step")]
+pub fun step() i32 {
+    frame = frame + 1;
+    apply_ambient_jets();
+    apply_vorticity();
+    project_velocity();
+    advect_all();
+    pack_output();
+    ret cols * rows;
+}
+
+# pointer to the packed cell buffer (4 bytes per cell)
+# ---
+# ret: byte address inside wasm linear memory
+#[export]
+#[symbol("buf_ptr")]
+pub fun buf_ptr() *u8 {
+    ret ?out_buf[0];
+}
