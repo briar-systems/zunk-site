@@ -73,6 +73,7 @@ function docs(layout, source, version) {
     const inPage = headings.filter((h) => h.level <= 3).map((h) => '<li><a' + (h.level === 3 ? ' class="sub"' : "") + ' href="#' + h.id + '">' + esc(h.text) + "</a></li>").join("\n");
     const body = `<div class="docs">
 <a class="skip" href="#article">Skip to article</a>
+<div class="index">
 <nav class="chapters" aria-label="Docs">
 <h2 class="label">Docs <span class="version">v${esc(version)}</span></h2>
 <button class="toggle" aria-expanded="false" aria-controls="chapters">Docs <span class="version">v${esc(version)}</span></button>
@@ -87,6 +88,7 @@ ${list}
 ${inPage}
 </ul>
 </nav>
+</div>
 <article id="article">
 ${html}
 </article>

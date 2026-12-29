@@ -2,19 +2,84 @@
 <div>
 <img class="word" src="/assets/word.svg" width="360" height="120" alt="zunk in black pixel lettering on red, green, blue and yellow tiles">
 <h1>A coding agent for your terminal.</h1>
+</div>
+<div>
 <p class="lead">Ask zunk to fix a bug or add a test. Its tools, terminal interface and agent loop are extensions you can edit or replace.</p>
 {{install}}
 <p class="links"><a href="/docs/">Read the guide <span aria-hidden="true">→</span></a><a href="/download/">Downloads <span class="version">{{version}}</span></a></p>
 </div>
+</section>
+
+<section class="band session" aria-label="Terminal session">
+<div class="views" role="group" aria-label="Session view">
+<button type="button" aria-controls="edit"><span>Edit and test</span><span>Edit</span></button>
+<button type="button" aria-controls="context"><span>Inspect the prompt</span><span>Prompt</span></button>
+<button type="button" aria-controls="approval"><span>Approve shell commands</span><span>Shell</span></button>
+<button type="button" aria-controls="undo"><span>Undo file edits</span><span>Undo</span></button>
+</div>
+<div class="captures" aria-live="polite">
+<div class="view" id="edit">
+<div class="say">
+<h2>Edit and test</h2>
+<p>“Wait longer after each failed try, up to five minutes, and add a test.”</p>
+</div>
 <figure class="shot">
 <a href="/assets/shot/hero-dark.webp">
-<span class="caption"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M2 3l5 5-5 5M8 13h6"/></svg>tidepool / worker.py<span>Full size ↗</span></span>
+<span class="caption">tidepool / worker.py<span>Full size ↗</span></span>
 <picture>
 <source media="(max-width: 640px)" srcset="/assets/shot/hero-dark-narrow.webp" width="1160" height="1904">
 <img src="/assets/shot/hero-dark.webp" width="2312" height="2048" alt="zunk shows a change to the retry delay in worker.py and the results of six passing tests." fetchpriority="high">
 </picture>
 </a>
 </figure>
+</div>
+<div class="view" id="context">
+<div class="say">
+<h2>Inspect the prompt</h2>
+<p>Open <code>/context</code> to see the system prompt, project instructions and tools available to the model. Select a tool marked “Not offered” to see why zunk left it out.</p>
+</div>
+<figure class="shot">
+<a href="/assets/shot/context-dark.webp">
+<span class="caption">/context<span>Full size ↗</span></span>
+<picture>
+<source media="(max-width: 640px)" srcset="/assets/shot/context-dark-narrow.webp" width="1160" height="1616">
+<img src="/assets/shot/context-dark.webp" width="2096" height="1520" alt="The /context page lists the system prompt, instruction files and tools for this session." loading="lazy">
+</picture>
+</a>
+</figure>
+</div>
+<div class="view" id="approval">
+<div class="say">
+<h2>Approve shell commands</h2>
+<p>By default, zunk asks before running a shell command. You can approve it once or say no and explain why. File edits run without asking unless you change that setting.</p>
+</div>
+<figure class="shot">
+<a href="/assets/shot/approve-dark.webp">
+<span class="caption">Shell approval<span>Full size ↗</span></span>
+<picture>
+<source media="(max-width: 640px)" srcset="/assets/shot/approve-dark-narrow.webp" width="1160" height="1616">
+<img src="/assets/shot/approve-dark.webp" width="2096" height="1520" alt="zunk asks whether to run git commit and lists the approval options." loading="lazy">
+</picture>
+</a>
+</figure>
+</div>
+<div class="view" id="undo">
+<div class="say">
+<h2>Undo file edits</h2>
+<p>In <code>/changes</code>, review the diff and revert a file or just a few lines. To undo the last turn, type <code>/undo</code>. zunk can’t undo changes made by shell commands.</p>
+<p class="more"><a href="/control/">Permissions and undo</a></p>
+</div>
+<figure class="shot">
+<a href="/assets/shot/changes-dark.webp">
+<span class="caption">/changes<span>Full size ↗</span></span>
+<picture>
+<source media="(max-width: 640px)" srcset="/assets/shot/changes-dark-narrow.webp" width="1160" height="1616">
+<img src="/assets/shot/changes-dark.webp" width="2096" height="1520" alt="A file diff in /changes with options to revert one hunk or the whole file." loading="lazy">
+</picture>
+</a>
+</figure>
+</div>
+</div>
 </section>
 
 <section class="band explorer" id="parts">
@@ -76,55 +141,6 @@
 </section>
 
 <section class="band split">
-<div class="say">
-<h2>Inspect the prompt</h2>
-<p>Open <code>/context</code> to see the system prompt, project instructions and tools available to the model. Select a tool marked “Not offered” to see why zunk left it out.</p>
-</div>
-<figure class="shot">
-<a href="/assets/shot/context-dark.webp">
-<span class="caption"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M2 3l5 5-5 5M8 13h6"/></svg>/context<span>Full size ↗</span></span>
-<picture>
-<source media="(max-width: 640px)" srcset="/assets/shot/context-dark-narrow.webp" width="1160" height="1616">
-<img src="/assets/shot/context-dark.webp" width="2096" height="1520" alt="The /context page lists the system prompt, instruction files and tools for this session." loading="lazy">
-</picture>
-</a>
-</figure>
-</section>
-
-<section class="band split turn">
-<div class="say">
-<h2>Approve shell commands</h2>
-<p>By default, zunk asks before running a shell command. You can approve it once or say no and explain why. File edits run without asking unless you change that setting.</p>
-</div>
-<figure class="shot">
-<a href="/assets/shot/approve-dark.webp">
-<span class="caption"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M2 3l5 5-5 5M8 13h6"/></svg>Shell approval<span>Full size ↗</span></span>
-<picture>
-<source media="(max-width: 640px)" srcset="/assets/shot/approve-dark-narrow.webp" width="1160" height="1616">
-<img src="/assets/shot/approve-dark.webp" width="2096" height="1520" alt="zunk asks whether to run git commit and lists the approval options." loading="lazy">
-</picture>
-</a>
-</figure>
-</section>
-
-<section class="band split">
-<div class="say">
-<h2>Undo file edits</h2>
-<p>In <code>/changes</code>, review the diff and revert a file or just a few lines. To undo the last turn, type <code>/undo</code>. zunk can’t undo changes made by shell commands.</p>
-<p class="more"><a href="/control/">Permissions and undo</a></p>
-</div>
-<figure class="shot">
-<a href="/assets/shot/changes-dark.webp">
-<span class="caption"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M2 3l5 5-5 5M8 13h6"/></svg>/changes<span>Full size ↗</span></span>
-<picture>
-<source media="(max-width: 640px)" srcset="/assets/shot/changes-dark-narrow.webp" width="1160" height="1616">
-<img src="/assets/shot/changes-dark.webp" width="2096" height="1520" alt="A file diff in /changes with options to revert one hunk or the whole file." loading="lazy">
-</picture>
-</a>
-</figure>
-</section>
-
-<section class="band split turn">
 <div class="say">
 <h2>Choose a model</h2>
 <p>Sign in with a ChatGPT plan, enter an API key or run a model locally. Use <code>/model</code> to switch models without starting a new session.</p>

@@ -18,6 +18,20 @@ async function copy(button) {
   button.timer = setTimeout(() => { button.textContent = "Copy"; }, 1500);
 }
 
+// the session is a list of annotated captures until the view switcher is ready
+function session(views) {
+  const buttons = views.querySelectorAll("button");
+  function show(selected) {
+    for (const button of buttons) {
+      button.setAttribute("aria-pressed", String(button === selected));
+      document.getElementById(button.getAttribute("aria-controls")).hidden = button !== selected;
+    }
+  }
+  for (const button of buttons) { button.addEventListener("click", () => show(button)); }
+  show(buttons[0]);
+  views.closest(".session").classList.add("ready");
+}
+
 function selectPart(part) {
   for (const button of document.querySelectorAll("[data-part]")) { button.setAttribute("aria-pressed", String(button === part)); }
   // on narrow screens the description follows its group rather than all the groups
@@ -64,7 +78,16 @@ function trackSection() {
     if (current === next) { return; }
     if (current) { current.removeAttribute("aria-current"); }
     current = next;
-    if (current) { current.setAttribute("aria-current", "location"); }
+    if (!current) { return; }
+    current.setAttribute("aria-current", "location");
+
+    // scroll only the index, not the article or a focused menu
+    const nav = current.closest("ul");
+    if (nav.scrollHeight <= nav.clientHeight || nav.contains(document.activeElement)) { return; }
+    const bounds = nav.getBoundingClientRect();
+    const item = current.getBoundingClientRect();
+    if (item.top < bounds.top) { nav.scrollTop += item.top - bounds.top; }
+    if (item.bottom > bounds.bottom) { nav.scrollTop += item.bottom - bounds.bottom; }
   }
   update();
   window.addEventListener("scroll", update, { passive: true });
@@ -84,6 +107,8 @@ document.addEventListener("DOMContentLoaded", () => {
   }
   const platform = (navigator.userAgentData && navigator.userAgentData.platform) || navigator.platform || "";
   pick(/^win/i.test(platform) ? "windows" : "unix");
+  const views = document.querySelector(".views");
+  if (views) { session(views); }
   const first = document.querySelector('[data-part="loop"]');
   if (first) { selectPart(first); }
 });

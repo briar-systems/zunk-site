@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 28" shape-rendering="crispEdges">
+  <defs><path id="pins" d="M8 0h2v28H8zM12 0h2v28h-2zM16 0h2v28h-2zM20 0h2v28h-2z"/></defs>
+  <g fill="#ccc"><use href="#pins"/><use href="#pins" transform="rotate(90 15 14)"/></g>
+  <path fill="#2351a5" d="M5 3h20v1h1v1h1v20H7v-1H6v-1H5z"/>
+  <path fill="#4284fa" d="M5 3h20v20H5z"/>
+  <path fill="#8ebaff" d="M5 3h20v1H6v19H5z"/>
+  <path d="M9 7h12v12H9zM22 20h2v2h-2z"/>
+  <path fill="#4284fa" d="M11 9h3v3h-3zM16 9h3v3h-3zM11 14h3v3h-3zM16 14h3v3h-3z"/>
+</svg>

@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 28" shape-rendering="crispEdges">
+  <defs>
+    <g id="tile">
+      <path fill="#666" d="M0 0h11v1h1v1h1v10H2v-1H1v-1H0z"/>
+      <path fill="#ccc" d="M0 0h11v10H0z"/>
+      <path fill="#eee" d="M0 0h11v1H1v9H0z"/>
+      <path fill="#aaa" d="M11 1h1v1h1v9h-1v-1h-1z"/>
+    </g>
+  </defs>
+  <use href="#tile" x="1" y="2"/>
+  <use href="#tile" x="1" y="16"/>
+  <use href="#tile" x="16" y="16"/>
+  <path fill="#932220" d="M19 0h11v1h1v1h1v10H21v-1h-1v-1h-1z"/>
+  <path fill="#f43f3c" d="M19 0h11v10H19z"/>
+  <path fill="#ff8886" d="M19 0h11v1H20v9h-1z"/>
+  <path fill="#d2302d" d="M30 1h1v1h1v9h-1v-1h-1z"/>
+  <path d="M24 2h2v2h2v2h-2v2h-2V6h-2V4h2z"/>
+</svg>
