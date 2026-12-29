@@ -1,63 +1,75 @@
-<section class="opening">
-<h1>Any model, and what it costs you</h1>
-<p class="lead">Connect as many providers as you like and switch between them with <code>/model</code>, also in the middle of a session. Your keys stay on your machine, and requests go straight to the provider.</p>
+<section class="sub-head">
+<p class="eyebrow"><span class="chip chip-blue" aria-hidden="true"></span>Models</p>
+<h1>Use the models you already have</h1>
+<p class="lead">Model routing, providers, usage tracking, compaction, and subagents are all pre-packaged extensions. Connect a ChatGPT plan, API keys, local servers, or a custom provider under <code>/provider</code>, and switch models mid-session with <code>/model</code> without silent provider fallback.</p>
+<nav class="jump" aria-label="On this page">
+<a href="#providers">Providers</a>
+<a href="#usage">Usage and limits</a>
+<a href="#compaction">Compaction and subagents</a>
+</nav>
 </section>
 
-<section class="band deep">
-<h2>Ways to connect</h2>
+<section class="pane-full alt" id="providers">
+<h2>Providers</h2>
+<p>Credentials stay in user-only files under <code>~/.zunk/secret</code> and never go into the session journal. You can keep several providers and accounts connected at once.</p>
+<div class="scroll">
 <table class="ways stack">
-<thead><tr><th scope="col">Provider</th><th scope="col">What you need</th><th scope="col">How you pay</th></tr></thead>
+<thead><tr><th scope="col">Provider</th><th scope="col">How you connect</th><th scope="col">Notes</th></tr></thead>
 <tbody>
-<tr><th scope="row">ChatGPT</th><td>An account with a plan. You sign in through OpenAI, and zunk never sees your password.</td><td>Counts toward your plan</td></tr>
-<tr><th scope="row">Claude</th><td>An API key. Anthropic does not let other apps use a Claude plan.</td><td>By usage</td></tr>
-<tr><th scope="row">OpenAI, Gemini, OpenRouter, Groq, Mistral, DeepSeek</th><td>An API key, entered once or read from an environment variable</td><td>By usage</td></tr>
-<tr><th scope="row">Ollama, LM Studio</th><td>The program running on your machine. zunk finds it by itself.</td><td>Free</td></tr>
-<tr><th scope="row">Anything else</th><td>An address that speaks the OpenAI API, or an extension for one that doesn't</td><td>Depends on the provider</td></tr>
+<tr><th scope="row">ChatGPT</th><td>Sign in through OpenAI's local-app login.</td><td>Counts toward your existing ChatGPT plan.</td></tr>
+<tr><th scope="row">Claude</th><td>Anthropic API key (not a Claude web subscription).</td><td>Billed by usage, with prompt caching and built-in pricing.</td></tr>
+<tr><th scope="row">OpenAI, Gemini, OpenRouter, Groq, Mistral, DeepSeek</th><td>Enter a key in <code>/provider</code> or point at an env var.</td><td>Billed by usage.</td></tr>
+<tr><th scope="row">Ollama and LM Studio</th><td>Detected automatically while running locally.</td><td>No API fee. Reads the actual loaded context window.</td></tr>
+<tr><th scope="row">Custom or extension</th><td>Add any OpenAI-compatible URL, or write a <code>provider.*</code> extension in mevl.</td><td>Depends on your host or extension.</td></tr>
 </tbody>
 </table>
+</div>
 </section>
 
-<section class="band split">
-<div class="say">
-<h2>Know what you spend</h2>
-<p><code>/usage</code> shows tokens and cost for the last turn, the session and all sessions. The sidebar shows what everything has used in the last five hours, and how much of the current turn is from subagents.</p>
-<p>Prices and limits come from the provider, or for Claude from a price list in zunk. Where there is none, zunk says that the cost is unknown, and you can enter the price yourself.</p>
+<section class="pane-split even top-align" id="usage">
+<div class="pane-copy">
+<h2>Usage and cost</h2>
+<p>Open <code>/usage</code> to see tokens, separate cached input, cost, and provider limits for the last turn, the session, and all sessions combined. Cached input costs less, so it is shown beside regular tokens instead of added into them.</p>
+<p>Nothing is guessed. Where a provider does not report prices, zunk marks cost as unknown unless you add rates under <code>[setting.usage]</code>.</p>
 </div>
-<div class="say">
-<h2>Set a limit</h2>
-<p>A turn can be limited in requests, tokens, dollars and time. A limit in dollars needs a known price, so use tokens where there is none. When a plan or an API has reached its own limit, the turn ends and no more subagents are started on it.</p>
-<div class="files"><p class="name">zunk.toml</p>
+<div class="pane-copy">
+<h2>Turn limits and budget</h2>
+<p>Turns have no default step cap. For unattended runs or tight spending limits, cap cost, tokens, requests, or time per turn. Cost and token caps are checked after each model response and stop the turn if a model reports no price or token count.</p>
+<div class="code-card">
+<p class="file-name">zunk.toml<span>turn limits and pricing</span></p>
 <pre><code>[setting.loop]
-<em># dollars per turn</em>
-max_cost = 2.5
+<em># hard limits per turn (0 disables)</em>
+max_cost    = 2.5
+max_tokens  = 250000
+max_steps   = 40
+max_seconds = 600
 
 [setting.usage]
-<em># warning, per 30 days</em>
-budget = 50</code></pre></div>
+<em># warning per 30 days</em>
+budget = 50
+prices = { <i>"qwen*"</i> = { input = 0.3, output = 1.2 } }</code></pre>
+</div>
 </div>
 </section>
 
-<section class="band deep split turn">
-<div class="say">
-<h2>Shorter context, smaller bill</h2>
-<p>Every request sends the whole conversation again. zunk therefore shortens it at 100,000 tokens, or earlier if the model takes less. The model writes a summary of the older messages, and your most recent ones are kept word for word. You can read and edit the summary, change the size, or turn it off.</p>
-<p>Subagents have a context of their own and return only their answer, so what they read does not stay in the conversation. Tools you don't need can be switched off.</p>
+<section class="pane-split alt flip" id="compaction">
+<div class="pane-copy">
+<h2>Compaction and subagents</h2>
+<p>Every request resends the conversation, so zunk compacts older turns automatically at 100,000 tokens (or sooner on smaller windows). Your recent messages stay verbatim, the full history stays in the journal, and <code>/summary</code> lets you edit or undo the summary.</p>
+<p>Subagents run in separate conversations with configurable models, tools, and optional git worktrees. They hand back only their answer while still going through your approval rules.</p>
+<p class="more"><a href="/docs/#models">Models and usage in the guide</a></p>
 </div>
-<figure class="shot">
+<div class="pane-media">
+<figure class="shot-card">
+<a href="/assets/shot/agents-dark.webp">
+<span class="shot-cap">/agents<span>Full size <span class="arr" aria-hidden="true">↗</span></span></span>
 <picture>
 <source media="(max-width: 640px) and (prefers-color-scheme: light)" srcset="/assets/shot/agents-light-narrow.webp" width="1160" height="1616">
 <source media="(max-width: 640px)" srcset="/assets/shot/agents-dark-narrow.webp" width="1160" height="1616">
 <source media="(prefers-color-scheme: light)" srcset="/assets/shot/agents-light.webp" width="2096" height="1520">
-<img src="/assets/shot/agents-dark.webp" width="2096" height="1520" alt="Two subagents in the sidebar, one still working and one finished and open, with its state, steps, tokens and task." loading="lazy">
+<img src="/assets/shot/agents-dark.webp" width="2096" height="1520" alt="The /agents view showing two subagents along with step counts, token usage, and the completed exploration answer.">
 </picture>
+</a>
 </figure>
-</section>
-
-<section class="band last">
-<h2>Try it</h2>
-<div class="install">
-<div class="pick" role="group" aria-label="Your system"><button type="button" data-os="unix">Linux and macOS</button><button type="button" data-os="windows">Windows</button></div>
-<p class="line" data-for="unix"><code>curl -fsSL https://zunk.dev/install.sh | sh</code><button type="button" class="copy">Copy</button></p>
-<p class="line" data-for="windows"><code>irm https://zunk.dev/install.ps1 | iex</code><button type="button" class="copy">Copy</button></p>
 </div>
 </section>

@@ -56,6 +56,7 @@ pub rec Site {
     compiled:       [ROUTE_COUNT]http_router.CompiledRoute;
     segments:       [SEGMENT_COUNT]http_router.Segment;
     matcher:        router.Router;
+    protect:        middleware.Middleware;
     stack:          middleware.Stack;
     entries:        [PROVIDER_COUNT]provider.Provider;
     providers:      provider.Set;
@@ -191,6 +192,36 @@ fun resolved(site: *Site, key: view.View) ptr {
     ret found.ok;
 }
 
+# enter the header middleware without per-request state
+# ---
+# ctx:             configured header policy
+# request_context: current request
+# slot:            unused middleware state
+# ret:             continue to the handler
+fun headers_before(ctx: ptr, request_context: *context.Context, slot: *ptr) handler.Result {
+    @slot = nil;
+    ret handler.proceed();
+}
+
+# apply the policy once the handler has prepared its response
+# ---
+# ctx:             configured header policy
+# request_context: current request
+# slot:            unused middleware state
+# carried:         outcome of the handler
+# ret:             the original outcome or an error if the headers could not be installed
+fun headers_after(ctx: ptr, request_context: *context.Context, slot: ptr,
+    carried: handler.Result) handler.Result {
+    if ((sel carried.ok) && context.active(request_context)) {
+        if (security.apply_headers(ctx::*security.HeadersPolicy, context.request(request_context),
+            context.response(request_context)) != security.POLICY_OK) {
+            ret handler.fail(error.make(error.INTERNAL, 500, "internal server error",
+                "security headers could not be applied", false));
+        }
+    }
+    ret carried;
+}
+
 # assemble the application against the limits hedge commits every response
 # under, with the providers graft supplies
 # ---
@@ -200,7 +231,12 @@ fun resolved(site: *Site, key: view.View) ptr {
 # ret:      whether the application was assembled
 pub fun assemble(site: *Site, setup: *host.Setup, facility: *hedge_task.Tasks) bool {
     if (site == nil || setup == nil || facility == nil) { ret false; }
-    if (!security.secure_headers(?site.headers))        { ret false; }
+
+    # allow the home page to compile its own WebAssembly module, not arbitrary JavaScript
+    var headers: security.HeadersConfig = security.secure_headers_config();
+    headers.content_security_policy = text.text("default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; object-src 'none'; base-uri 'self'; frame-ancestors 'none'");
+    if (!security.init_headers(?site.headers, headers)) { ret false; }
+
     site.facility    = facility;
     site.route_count = 0;
 
@@ -225,7 +261,10 @@ pub fun assemble(site: *Site, setup: *host.Setup, facility: *hedge_task.Tasks) b
         segment_cap:        SEGMENT_COUNT}, router.limits_default());
     if (compiled.status != router.COMPILE_OK) { ret false; }
 
-    site.stack      = middleware.Stack{items: nil, len: 0};
+    site.protect = middleware.Middleware{ctx: (?site.headers)::ptr,
+        before: headers_before, resume: nil, after: headers_after};
+    site.stack = middleware.Stack{items: ?site.protect, len: 1};
+
     site.entries[0] = setup.providers;
     if (!provider.init(?site.providers, ?site.entries[0], PROVIDER_COUNT, PROVIDER_COUNT,
         32)) { ret false; }

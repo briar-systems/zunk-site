@@ -20,4 +20,4 @@ node "$here/sizes.mjs"
 # the picture that links to the site are shown with
 "${CHROME:-/usr/bin/google-chrome-stable}" --headless --hide-scrollbars --allow-file-access-from-files \
     --window-size=1200,630 --screenshot="$to/../card.png" "file://$here/card.html" 2>/dev/null
-magick "$to/../card.png" -strip -colors 256 "PNG8:$to/../card.png"
+magick "$to/../card.png" -strip "PNG24:$to/../card.png"

@@ -3,15 +3,91 @@
 <style>
 @font-face { font-family: M; src: url(../public/assets/font/martian-mono.woff2); font-weight: 100 800; font-stretch: 75% 112.5%; }
 @font-face { font-family: H; src: url(../public/assets/font/hanken.woff2); font-weight: 100 900; }
-body { margin: 0; width: 1200px; height: 630px; overflow: hidden; position: relative; background: #101014; color: #fff; }
-svg { position: absolute; left: 72px; top: 72px; width: 60px; fill: #cf9bfa; }
-b { position: absolute; left: 156px; top: 66px; font: 700 56px/72px M; font-stretch: 75%; letter-spacing: -.04em; }
-h1 { position: absolute; left: 72px; top: 196px; margin: 0; width: 640px; font: 700 80px/1.08 M; font-stretch: 75%; letter-spacing: -.045em; }
-p { position: absolute; left: 72px; top: 496px; margin: 0; width: 520px; font: 400 30px/1.4 H; color: #a1a1ac; }
-img { position: absolute; left: 720px; top: 72px; width: 640px; border: 12px solid #24242d; }
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  width: 1200px;
+  height: 630px;
+  overflow: hidden;
+  background: #080808;
+  color: #f4f4f1;
+  font-family: H, sans-serif;
+  display: flex;
+  flex-direction: column;
+  padding: 64px 72px 52px;
+}
+.top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.word {
+  width: 324px;
+  height: 108px;
+  display: block;
+}
+.spec {
+  font: 500 18px/1.4 M, monospace;
+  font-stretch: 85%;
+  color: #8f8f8a;
+  letter-spacing: .04em;
+}
+h1 {
+  margin: auto 0 20px;
+  max-width: 820px;
+  font: 700 76px/1.02 H, sans-serif;
+  letter-spacing: -.04em;
+  color: #f4f4f1;
+}
+.sub {
+  margin: 0 0 auto;
+  max-width: 780px;
+  font: 400 26px/1.48 H, sans-serif;
+  color: #b8b8b3;
+}
+.foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-top: 26px;
+  border-top: 1px solid #242424;
+  font: 500 20px/1.4 M, monospace;
+  font-stretch: 85%;
+  color: #c6c6c1;
+}
+.pills {
+  display: flex;
+  gap: 28px;
+  color: #8f8f8a;
+  font-size: 16px;
+}
+.pills span {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+.pills i {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+}
+.r { background: #F43F3C; }
+.g { background: #36D35B; }
+.b { background: #4284FA; }
+.y { background: #FFDC24; }
 </style>
-<svg viewBox="0 0 5 5"><path d="M0 0h5v1H4v1H3V1H0zM1 3h1v1h3v1H0V4h1z"/><path fill="#fff" d="M2 2h1v1H2z"/></svg>
-<b>zunk</b>
-<h1>The coding agent you can take apart</h1>
-<p>In your terminal, with the model you choose. zunk.dev</p>
-<img src="out/hero-dark-narrow.png">
+<div class="top">
+  <img class="word" src="../public/assets/word.svg" alt="zunk">
+  <span class="spec">&lt; 5 MB · MIT</span>
+</div>
+<h1>Build your own harness.</h1>
+<p class="sub">A tiny five-job core and 30 swappable extensions. Eject any part, edit it, or replace it.</p>
+<div class="foot">
+  <span>zunk.dev</span>
+  <div class="pills">
+    <span><i class="r"></i>extensions</span>
+    <span><i class="g"></i>terminal</span>
+    <span><i class="b"></i>models</span>
+    <span><i class="y"></i>control</span>
+  </div>
+</div>

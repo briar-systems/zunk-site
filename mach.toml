@@ -10,6 +10,11 @@ arch = "x86_64"
 sys  = "linux"
 abi  = "sysv64"
 
+[target.wasm32]
+arch = "wasm32"
+sys  = "freestanding"
+abi  = "basic"
+
 [profile.debug]
 default  = true
 optimize = false
@@ -22,10 +27,19 @@ debug    = false
 simd     = "scalarize"
 
 [artifact.site]
+default = true
 kind    = "bin"
 entry   = "bin/main.mach"
 out     = "{project.work}/bin/site"
-targets = ["*"]
+targets = ["linux-x86_64"]
+link    = []
+need    = []
+
+[artifact.field]
+kind    = "module"
+entry   = "wasm/field.mach"
+out     = "{project.work}/bin/field{artifact.suffix}"
+targets = ["wasm32"]
 link    = []
 need    = []
 

@@ -1,42 +1,49 @@
-<section class="opening">
-<h1>Download zunk <span class="version">{{version}}</span></h1>
-<p class="lead">One program for Linux, macOS and Windows, on x86-64 and ARM64.</p>
-<div class="install">
-<div class="pick" role="group" aria-label="Your system"><button type="button" data-os="unix">Linux and macOS</button><button type="button" data-os="windows">Windows</button></div>
-<p class="line" data-for="unix"><code>curl -fsSL https://zunk.dev/install.sh | sh</code><button type="button" class="copy">Copy</button></p>
-<p class="line" data-for="windows"><code>irm https://zunk.dev/install.ps1 | iex</code><button type="button" class="copy">Copy</button></p>
+<section class="sub-head">
+<p class="eyebrow"><span class="chip chip-green" aria-hidden="true"></span>Install</p>
+<h1>Install zunk <span class="version">{{version}}</span></h1>
+<p class="lead">One native binary under 5 MB with the five-job core and all 30 pre-packaged extensions inside. Run the install script, grab a release archive, or build it from source with mach.</p>
+<div class="sub-install">
+{{install}}
+<p class="note">The script downloads the latest release, checks its SHA-256 sum, and installs <code>zunk</code>. Run it again to update, or read <a href="https://github.com/briar-systems/zunk/blob/main/dist/install.sh">install.sh</a> and <a href="https://github.com/briar-systems/zunk/blob/main/dist/install.ps1">install.ps1</a> first.</p>
+<div class="agent-box">
+<button type="button" class="agent-copy" aria-live="polite">Send to your agent</button>
+<a class="agent-view" href="/agent.txt">read prompt <span class="arr" aria-hidden="true">↗</span></a>
+<p class="agent-note">Copies a read-only prompt so your current agent can compare itself against zunk without installing anything.</p>
 </div>
-<p class="note">The script downloads the latest release, checks it against the release's list of checksums, and puts <code>zunk</code> into a folder you choose. Read it first if you like: <a href="https://github.com/briar-systems/zunk/blob/main/dist/install.sh">install.sh</a>, <a href="https://github.com/briar-systems/zunk/blob/main/dist/install.ps1">install.ps1</a>.</p>
+</div>
 </section>
 
-<section class="band deep">
-<h2>Files</h2>
-<p>Each archive holds the program and nothing else. Unpack it into a folder on your PATH.</p>
+<section class="pane-full alt">
+<h2>Release archives</h2>
+<p>Choose your platform, verify the SHA-256 checksum, and put <code>zunk</code> somewhere on your <code>PATH</code>.</p>
+<div class="scroll">
 <table class="archives stack">
-<thead><tr><th scope="col">System</th><th scope="col">Archive</th><th scope="col">SHA-256</th></tr></thead>
+<thead><tr><th scope="col">Platform</th><th scope="col">Archive</th><th scope="col">SHA-256</th></tr></thead>
 <tbody>
 {{archives}}</tbody>
 </table>
-<p class="more"><a href="https://github.com/briar-systems/zunk/releases">All releases</a></p>
+</div>
+<p class="more"><a href="https://github.com/briar-systems/zunk/releases">All releases on GitHub</a></p>
 </section>
 
-<section class="band split">
-<div class="say">
-<h2>First steps</h2>
+<section class="pane-split even top-align">
+<div class="pane-copy">
+<h2>First run</h2>
 <ol class="steps">
-<li>Run <code>zunk</code> in the folder of a project.</li>
-<li>Type <code>/provider</code> and connect a model.</li>
-<li>Ask for something. <code>f1</code> shows all commands and shortcuts.</li>
+<li>Run <code>zunk</code> in a project folder, or <code>zunk -c</code> to pick up your last conversation.</li>
+<li>Type <code>/provider</code> to connect a ChatGPT plan, API key, or local model server.</li>
+<li>Press <code>f1</code> for commands and shortcuts, or run <code>zunk eject loop my/loop</code> to start modding.</li>
 </ol>
 <p class="more"><a href="/docs/">Read the guide</a></p>
 </div>
-<div class="say">
-<h2>Build it yourself</h2>
-<p>With <a href="https://machlang.org">Mach</a> 8 installed:</p>
+<div class="pane-copy">
+<h2>Build from source</h2>
+<p>With <a href="https://machlang.org">mach</a> 8 installed:</p>
 <pre class="cmd"><code>git clone https://github.com/briar-systems/zunk
 cd zunk
 mach dep pull .
-mach build . --profile release</code></pre>
-<p>The program is then in <code>out/&lt;target&gt;/release/bin/</code>.</p>
+mach build . --profile release
+mach test .</code></pre>
+<p>The executable lands in <code>out/&lt;target&gt;/release/bin/</code>.</p>
 </div>
 </section>

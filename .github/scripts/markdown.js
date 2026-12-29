@@ -35,25 +35,47 @@ function inline(text, href) {
   return out + spans(text.slice(from));
 }
 
+// match shell comments at word boundaries, not in quoted arguments or URL fragments
+const SHELL = /(?<!\S)(#.*$)|("(?:[^"\\]|\\.)*"|'[^']*')/gm;
 const MEVL = /\b(use|fun|var|val|type|def|if|or|for|in|do|end|ret|and|not|is|nil|true|false|fail|try)\b/;
+
+// only a shell list with a description on every line is a reference rather than a script
+function commands(lines) {
+  const items = [];
+  for (const line of lines) {
+    const comment = Array.from(line.matchAll(SHELL)).find((m) => m[1]);
+    if (!comment) { return null; }
+    const command = line.slice(0, comment.index).trimEnd();
+    const description = comment[1].slice(1).trim();
+    if (!command || !description) { return null; }
+    items.push("<dt><code>" + highlight("sh", command) + "</code></dt><dd>" + esc(description) + "</dd>");
+  }
+  return '<dl class="commands">' + items.join("\n") + "</dl>";
+}
+
+function code(lang, lines) {
+  if (lang === "sh" && lines.length > 1) {
+    const list = commands(lines);
+    if (list) { return list; }
+  }
+  return "<pre><code>" + highlight(lang, lines.join("\n")) + "</code></pre>";
+}
 
 // code with its comments, strings and keywords marked. a block without a language is mevl when it
 // has a line that only mevl has
-function code(lang, text) {
+function highlight(lang, text) {
   const isMevl = lang === "mevl" || (lang === "" && /^\s*(use [a-z]+\.|fun \w+\(|role\.|var \w+:)/m.test(text));
-  const isData = lang === "toml" || lang === "sh";
-  if (!isMevl && !isData) { return "<pre><code>" + esc(text) + "</code></pre>"; }
-  const token = new RegExp('(#.*$)|("(?:[^"\\\\]|\\\\.)*")' + (isMevl ? "|" + MEVL.source : ""), "gm");
+  if (!isMevl && lang !== "toml" && lang !== "sh") { return esc(text); }
+  const token = lang === "sh" ? SHELL : new RegExp('(#.*$)|("(?:[^"\\\\]|\\\\.)*")' + (isMevl ? "|" + MEVL.source : ""), "gm");
   let out = "";
   let from = 0;
   for (const m of text.matchAll(token)) {
-    // in a shell or toml a # starts a comment only at the start of a word
-    if (m[1] && isData && m.index > 0 && !/\s/.test(text[m.index - 1])) { continue; }
+    if (m[1] && lang === "toml" && m.index > 0 && !/\s/.test(text[m.index - 1])) { continue; }
     const tag = m[1] ? "em" : m[2] ? "i" : "b";
     out += esc(text.slice(from, m.index)) + "<" + tag + ">" + esc(m[0]) + "</" + tag + ">";
     from = m.index + m[0].length;
   }
-  return "<pre><code>" + out + esc(text.slice(from)) + "</code></pre>";
+  return out + esc(text.slice(from));
 }
 
 function cells(row) {
@@ -115,7 +137,7 @@ function render(markdown, where, href) {
       while (i < lines.length && !lines[i].startsWith("```")) { body.push(lines[i]); i++; }
       if (i === lines.length) { throw new Error(where + ": a code block is never closed"); }
       i++;
-      out.push(code(line.slice(3).trim(), body.join("\n")));
+      out.push(code(line.slice(3).trim(), body));
     } else if (line.startsWith("> ")) {
       const quoted = [];
       while (i < lines.length && lines[i].startsWith(">")) { quoted.push(lines[i].replace(/^> ?/, "")); i++; }

@@ -1,141 +1,236 @@
-<section class="hero">
-<h1>The coding agent you can take apart</h1>
-<p class="lead">zunk works in your terminal with the model you choose. It asks before it runs a command, and it can take back what it changed. Its prompts, tools and interface are all extensions, so if you don't like how a part works, you can open it and change it.</p>
-<div class="install">
-<div class="pick" role="group" aria-label="Your system"><button type="button" data-os="unix">Linux and macOS</button><button type="button" data-os="windows">Windows</button></div>
-<p class="line" data-for="unix"><code>curl -fsSL https://zunk.dev/install.sh | sh</code><button type="button" class="copy">Copy</button></p>
-<p class="line" data-for="windows"><code>irm https://zunk.dev/install.ps1 | iex</code><button type="button" class="copy">Copy</button></p>
+<section class="hero-stage snap" aria-label="Introduction">
+<canvas class="field-canvas" id="field-canvas" aria-hidden="true"></canvas>
+<div class="hero-inner">
+<div class="hero-copy">
+<img class="hero-word" src="/assets/word.svg" width="360" height="120" alt="zunk in black pixel lettering on red, green, blue and yellow tiles">
+<h1>Build your own harness.</h1>
+<p>Only five jobs are hardcoded in the core: session storage, permission gates, role calls, extension loading, and typed settings. Every other piece of the agent, including the loop, prompts, tools, models, approvals, undo, and the terminal UI itself, is an extension you can inspect, eject, edit, or swap out.</p>
 </div>
-<p class="note">One program, under 5 MB, with nothing else to install. <a href="/download/">Other ways to get it</a></p>
+<div class="hero-panel">
+<div class="hero-panel-bar">
+<span class="hero-panel-title"><strong>install</strong> <span class="version">{{version}}</span></span>
+<span>under 5 MB · Linux, macOS, Windows</span>
+</div>
+<div class="hero-panel-body">
+{{install}}
+<div class="agent-box">
+<div class="agent-actions">
+<button type="button" class="agent-copy" aria-live="polite">Send to your agent</button>
+<a class="agent-view" href="/agent.txt">read prompt <span class="arr" aria-hidden="true">↗</span></a>
+</div>
+<p class="agent-note">Copies a read-only prompt so your current agent can compare itself against zunk without installing anything.</p>
+</div>
+<p class="hero-links">
+<a href="/docs/">Guide <span class="arr" aria-hidden="true">→</span></a>
+<a href="#architecture">Architecture <span class="arr" aria-hidden="true">↓</span></a>
+<a href="#parts">30 parts <span class="arr" aria-hidden="true">↓</span></a>
+</p>
+</div>
+</div>
+</div>
 </section>
 
-<figure class="shot wide">
-<picture>
-<source media="(max-width: 640px) and (prefers-color-scheme: light)" srcset="/assets/shot/hero-light-narrow.webp" width="1160" height="1904">
-<source media="(max-width: 640px)" srcset="/assets/shot/hero-dark-narrow.webp" width="1160" height="1904">
-<source media="(prefers-color-scheme: light)" srcset="/assets/shot/hero-light.webp" width="2312" height="2048">
-<img src="/assets/shot/hero-dark.webp" width="2312" height="2048" alt="A finished turn in zunk: a request, the files read, a diff of worker.py, passing tests and a short answer, with context, usage, check and changed files in the sidebar." fetchpriority="high">
-</picture>
-</figure>
-
-<section class="band deep">
-<div class="say">
-<h2>29 parts, and each one comes out</h2>
-<p>The core keeps a record of the session, enforces permissions and connects the extensions to each other. It knows nothing about models, prompts or tools. All of that is in the 29 extensions below, which you can switch off, rewrite or replace. Four of them, <code>git</code>, <code>github</code>, <code>lsp</code> and <code>mcp</code>, are off until you need them.</p>
+<section class="arch-stage snap" id="architecture" aria-label="Architecture">
+<div class="arch-head">
+<h2>A tiny fixed core. Everything else is an extension.</h2>
+<p class="arch-lead">zunk separates a small fixed binary from every swappable part of the agent harness, using one public extension API across every layer.</p>
 </div>
-<div class="parts" id="parts">
-<h3>The agent</h3>
-<ul>
-<li><button type="button" data-part="loop" data-about="Sends your message to the model, runs the tools it asks for, and repeats until it is done">loop</button></li>
-<li><button type="button" data-part="context" data-about="Puts together what is sent to the model: the prompt, your instructions, the tools and the conversation">context</button></li>
-<li><button type="button" data-part="compact" data-about="Shortens a long conversation before it no longer fits">compact</button></li>
-<li><button type="button" data-part="summary" data-about="Has the model write the summary that takes the place of older messages">summary</button></li>
-<li><button type="button" data-part="agents" data-about="Lets the model hand tasks to subagents">agents</button></li>
-<li><button type="button" data-part="skills" data-about="Finds SKILL.md files and loads them when the model needs them">skills</button></li>
-<li><button type="button" data-part="tasks" data-about="Keeps the model&#x27;s list of what is left to do">tasks</button></li>
-<li><button type="button" data-part="check" data-about="Runs your tests, or another command, after changes">check</button></li>
-</ul>
-<h3>Models</h3>
-<ul>
-<li><button type="button" data-part="models" data-about="Connects the selected model to its provider">models</button></li>
-<li><button type="button" data-part="provider" data-about="The page to sign in to providers and enter keys">provider</button></li>
-<li><button type="button" data-part="chatgpt" data-about="Uses the models of a ChatGPT plan">chatgpt</button></li>
-<li><button type="button" data-part="claude" data-about="Uses Claude models with an API key">claude</button></li>
-<li><button type="button" data-part="openai" data-about="Speaks the OpenAI API, which most other providers and local models use">openai</button></li>
-<li><button type="button" data-part="usage" data-about="Counts tokens and cost, and shows limits and your budget">usage</button></li>
-</ul>
-<h3>Tools</h3>
-<ul>
-<li><button type="button" data-part="files" data-about="Reads, searches and edits the files of the project">files</button></li>
-<li><button type="button" data-part="shell" data-about="Runs commands">shell</button></li>
-<li><button type="button" data-part="jobs" data-about="Keeps commands running in the background">jobs</button></li>
-<li><button type="button" data-part="web" data-about="Searches the web and reads pages">web</button></li>
-<li><button type="button" data-part="artifacts" data-about="Stores long results outside the conversation, where the model can look things up">artifacts</button></li>
-<li><button type="button" data-part="lsp" data-about="Asks language servers for errors, definitions and uses">lsp</button></li>
-<li><button type="button" data-part="mcp" data-about="Connects to MCP servers">mcp</button></li>
-<li><button type="button" data-part="git" data-about="Shows and follows issues, pull requests, CI and commits">git</button></li>
-<li><button type="button" data-part="github" data-about="Adds GitHub to the git extension">github</button></li>
-</ul>
-<h3>You</h3>
-<ul>
-<li><button type="button" data-part="terminal" data-about="The interface: conversation, sidebar, pages and settings">terminal</button></li>
-<li><button type="button" data-part="approve" data-about="Asks before a tool runs">approve</button></li>
-<li><button type="button" data-part="undo" data-about="Takes back turns and file changes">undo</button></li>
-<li><button type="button" data-part="sessions" data-about="Keeps your sessions, and lets agents in different ones message each other">sessions</button></li>
-<li><button type="button" data-part="extensions" data-about="The page to install, review, change and remove extensions">extensions</button></li>
-<li><button type="button" data-part="doctor" data-about="Checks the configuration and says what is wrong">doctor</button></li>
-</ul>
-<div class="part" aria-live="polite">
-<p><b id="part-name">loop</b> <span id="part-about">Sends your message to the model, runs the tools it asks for, and repeats until it is done</span></p>
-<p class="cmd"><code>zunk eject <span id="part-eject">loop my/loop</span></code> copies its source into your project and tells you how to use the copy.</p>
+<div class="layers">
+<div class="layer">
+<p class="layer-num">01 / Hardcoded core</p>
+<h3>Five jobs, nothing else</h3>
+<p>Session journal and file blobs, permission gates, role routing, hash-checked extension loading, and typed settings. Knows nothing about models, prompts, tools, or the terminal screen.</p>
 </div>
+<div class="layer">
+<p class="layer-num">02 / Pre-packaged extensions</p>
+<h3>30 bundled defaults</h3>
+<p>Every part of the agent ships inside the binary on the public extension API. Turn any one off, copy its source out with <code>zunk eject</code>, edit it, or swap it out.</p>
+</div>
+<div class="layer">
+<p class="layer-num">03 / Your and third-party extensions</p>
+<h3>Drop-in mods and overrides</h3>
+<p>Load a local folder or install from a git repo. Add new tools, views, and providers, or declare <code>overrides</code> to replace built-in parts like the loop or UI.</p>
+</div>
+</div>
+<div class="tri-panes" aria-label="Areas of zunk">
+<div class="tri-pane">
+<div>
+<p class="tri-tag"><span class="chip chip-red" aria-hidden="true"></span>extensions</p>
+<h2>No private APIs</h2>
+<p>Built-in parts have no special privileges. Eject any of the 30 built-ins, install extensions from a folder or git repo, or plug in language servers and <code>mide</code> sync.</p>
 </div>
 <p class="more"><a href="/extensions/">How extensions work</a></p>
-</section>
-
-<section class="band split">
-<div class="say">
-<h2>See what the model sees</h2>
-<p><code>/context</code> shows the complete system prompt, your instruction files and every tool, just as they are sent. Nothing is added behind the scenes. All of it can be edited, also for a single model.</p>
 </div>
-<figure class="shot">
-<picture>
-<source media="(max-width: 640px) and (prefers-color-scheme: light)" srcset="/assets/shot/context-light-narrow.webp" width="1160" height="1616">
-<source media="(max-width: 640px)" srcset="/assets/shot/context-dark-narrow.webp" width="1160" height="1616">
-<source media="(prefers-color-scheme: light)" srcset="/assets/shot/context-light.webp" width="2096" height="1520">
-<img src="/assets/shot/context-dark.webp" width="2096" height="1520" alt="The context page: a preview of everything sent to the model, the system prompt, the instruction files and every tool." loading="lazy">
-</picture>
-</figure>
-</section>
-
-<section class="band split turn deep">
-<div class="say">
-<h2>It asks before it acts</h2>
-<p>Shell commands wait for your answer. Allow one once, allow all that start the same way, or say no and tell the model why. File edits go ahead, because you can take them back. If you prefer, they ask too.</p>
+<div class="tri-pane">
+<div>
+<p class="tri-tag"><span class="chip chip-yellow" aria-hidden="true"></span>control</p>
+<h2>Enforced by the core</h2>
+<p>Read and edit the prompt in <code>/context</code>, gate shell commands, and undo file edits by turn, file, or hunk. Permissions stay enforced in the core even if you swap the agent loop.</p>
 </div>
-<figure class="shot">
-<picture>
-<source media="(max-width: 640px) and (prefers-color-scheme: light)" srcset="/assets/shot/approve-light-narrow.webp" width="1160" height="1616">
-<source media="(max-width: 640px)" srcset="/assets/shot/approve-dark-narrow.webp" width="1160" height="1616">
-<source media="(prefers-color-scheme: light)" srcset="/assets/shot/approve-light.webp" width="2096" height="1520">
-<img src="/assets/shot/approve-dark.webp" width="2096" height="1520" alt="zunk asks before running a git commit: allow it once, allow this call, similar commands or the shell for the session, or refuse." loading="lazy">
-</picture>
-</figure>
-</section>
-
-<section class="band split">
-<div class="say">
-<h2>Take back a turn, a file or a few lines</h2>
-<p><code>/undo</code> reverts the last turn with its file changes, and <code>/rewind</code> goes back to any earlier message. <code>/changes</code> shows what was edited and reverts a file or a single passage without touching the conversation.</p>
-<p class="more"><a href="/control/">More about staying in control</a></p>
+<p class="more"><a href="/control/">Permissions and undo</a></p>
 </div>
-<figure class="shot">
-<picture>
-<source media="(max-width: 640px) and (prefers-color-scheme: light)" srcset="/assets/shot/changes-light-narrow.webp" width="1160" height="1616">
-<source media="(max-width: 640px)" srcset="/assets/shot/changes-dark-narrow.webp" width="1160" height="1616">
-<source media="(prefers-color-scheme: light)" srcset="/assets/shot/changes-light.webp" width="2096" height="1520">
-<img src="/assets/shot/changes-dark.webp" width="2096" height="1520" alt="The files changed in the session, with the diff of one open and buttons to revert the file or a single hunk." loading="lazy">
-</picture>
-</figure>
-</section>
-
-<section class="band split turn deep">
-<div class="say">
-<h2>Bring your own model</h2>
-<p>Sign in with a ChatGPT plan, enter an API key, or use a model that runs on your own machine. zunk never switches to another provider on its own. It shows the tokens of every turn, and the cost where the price is known.</p>
+<div class="tri-pane">
+<div>
+<p class="tri-tag"><span class="chip chip-blue" aria-hidden="true"></span>models</p>
+<h2>Use the models you have</h2>
+<p>Connect a ChatGPT plan, Claude or OpenAI-compatible API keys, local Ollama or LM Studio, or write your own provider extension. Counts tokens and cost without switching providers behind your back.</p>
+</div>
 <p class="more"><a href="/models/">Models and usage</a></p>
 </div>
-<ul class="names">
-<li>ChatGPT plan</li><li>Claude API</li><li>OpenAI API</li><li>Gemini</li><li>OpenRouter</li><li>Groq</li><li>Mistral</li><li>DeepSeek</li><li>Ollama</li><li>LM Studio</li><li>Any OpenAI-compatible API</li>
-</ul>
+</div>
 </section>
 
-<section class="band last">
-<h2>Try it on something small</h2>
-<div class="install">
-<div class="pick" role="group" aria-label="Your system"><button type="button" data-os="unix">Linux and macOS</button><button type="button" data-os="windows">Windows</button></div>
-<p class="line" data-for="unix"><code>curl -fsSL https://zunk.dev/install.sh | sh</code><button type="button" class="copy">Copy</button></p>
-<p class="line" data-for="windows"><code>irm https://zunk.dev/install.ps1 | iex</code><button type="button" class="copy">Copy</button></p>
+<section class="workbench-stage snap" id="parts" aria-label="Pre-packaged extensions">
+<div class="workbench">
+<div class="wb-left">
+<div class="wb-intro">
+<h2>30 pre-packaged extensions</h2>
+<span class="wb-legend">solid: default · dashed: opt-in</span>
 </div>
-<p class="note">Then run <code>zunk</code> in a project and type <code>/provider</code> to connect a model. The <a href="/docs/">guide</a> covers the rest.</p>
+<div class="patchbay">
+<div class="ext-group" data-tone="red">
+<h3 class="ext-group-head"><span class="chip chip-red" aria-hidden="true"></span>agent (9)</h3>
+<ul class="ext-list">
+<li><button type="button" data-part="loop" data-role="role: loop" data-about="Runs a turn by calling the model, executing tool calls through core gates, and returning results." data-mod="Wrap it to undo failed turns, enforce extra checks, or swap in a completely different loop.">loop</button></li>
+<li><button type="button" data-part="context" data-role="role: context" data-about="Builds the system prompt, instruction files, extension sections, and tool list for every request." data-mod="Eject it to change how prompts are assembled or inject project-specific state.">context</button></li>
+<li><button type="button" data-part="compact" data-role="role: step.*" data-about="Decides when a long conversation should be shortened before it stops fitting." data-mod="Swap the threshold or trigger compaction on your own rules.">compact</button></li>
+<li><button type="button" data-part="summary" data-role="role: compact" data-about="Asks the model to summarize older messages while keeping recent turns intact." data-mod="Change the summary prompt or replace how older context is compressed.">summary</button></li>
+<li><button type="button" data-part="agents" data-role="role: tool.agent" data-about="Runs subagents in separate conversations with their own tools, models, and optional git worktrees." data-mod="Add custom agent types in zunk.toml or rewrite how delegation works.">agents</button></li>
+<li><button type="button" data-part="skills" data-role="role: tool.skill" data-about="Finds local SKILL.md folders and loads approved skills on demand." data-mod="Change discovery paths or replace how skills get advertised to the model.">skills</button></li>
+<li><button type="button" data-part="notes" data-opt="true" data-role="role: tool.note_*" data-about="Keeps short approved notes across sessions of a project." data-mod="Swap storage format or hook it into your own wiki or notebook.">notes</button></li>
+<li><button type="button" data-part="tasks" data-role="role: tool.tasks" data-about="Keeps a task checklist in the session journal across compaction and subagents." data-mod="Sync tasks with an external tracker or replace the checklist workflow.">tasks</button></li>
+<li><button type="button" data-part="check" data-role="role: check.*" data-about="Runs a command like make test after turns that edit files." data-mod="Add extra check.* roles to run linters, formatters, or build gates.">check</button></li>
+</ul>
+</div>
+<div class="ext-group" data-tone="blue">
+<h3 class="ext-group-head"><span class="chip chip-blue" aria-hidden="true"></span>models (6)</h3>
+<ul class="ext-list">
+<li><button type="button" data-part="models" data-role="role: model" data-about="Picks the active model and sends requests to its provider without silent fallback." data-mod="Replace it to route different prompts to different models automatically.">models</button></li>
+<li><button type="button" data-part="provider" data-role="role: page.provider" data-about="Draws the /provider screen for sign-in, accounts, and API keys." data-mod="Customize how accounts and endpoints are managed.">provider</button></li>
+<li><button type="button" data-part="chatgpt" data-role="role: provider.chatgpt" data-about="Talks to models included in your ChatGPT plan." data-mod="Disable it if you only use API keys or local models.">chatgpt</button></li>
+<li><button type="button" data-part="claude" data-role="role: provider.claude" data-about="Talks to Claude models through the Anthropic API." data-mod="Tweak request headers, caching, or disable it completely.">claude</button></li>
+<li><button type="button" data-part="openai" data-role="role: provider.*" data-about="Speaks the OpenAI API for OpenAI, Gemini, OpenRouter, Groq, Mistral, DeepSeek, Ollama, and LM Studio." data-mod="Add custom OpenAI-compatible URLs or write a new provider.* extension.">openai</button></li>
+<li><button type="button" data-part="usage" data-role="role: usage.look" data-about="Counts tokens, separate cached input, cost, and per-tool stats." data-mod="Export usage elsewhere or customize cost alerts and pricing.">usage</button></li>
+</ul>
+</div>
+<div class="ext-group" data-tone="green">
+<h3 class="ext-group-head"><span class="chip chip-green" aria-hidden="true"></span>tools (9)</h3>
+<ul class="ext-list">
+<li><button type="button" data-part="files" data-role="role: tool.*" data-about="Reads, searches, writes, moves, deletes, and edits project files." data-mod="Replace how files are searched or edited, or add domain-specific file tools.">files</button></li>
+<li><button type="button" data-part="shell" data-role="role: tool.shell" data-about="Runs commands and interactive pseudo-terminals after approval." data-mod="Wrap commands in a sandbox, container, or custom shell environment.">shell</button></li>
+<li><button type="button" data-part="jobs" data-role="role: tool.job" data-about="Keeps long commands running in the background and notifies the model when they finish." data-mod="Adjust output buffering or how background processes are handled.">jobs</button></li>
+<li><button type="button" data-part="web" data-role="role: tool.web_*" data-about="Searches the web and fetches readable pages through pluggable search providers." data-mod="Provide a search.* role to plug in any internal or custom search engine.">web</button></li>
+<li><button type="button" data-part="artifacts" data-role="role: artifacts.*" data-about="Spills long tool output out of the prompt so the model can search it later." data-mod="Change spill thresholds or swap where large outputs get stored.">artifacts</button></li>
+<li><button type="button" data-part="lsp" data-opt="true" data-role="role: tool.lsp_*" data-about="Connects lazily to language servers for diagnostics, definitions, and references." data-mod="Add a language extension for any stdio language server without editing lsp.">lsp</button></li>
+<li><button type="button" data-part="mcp" data-opt="true" data-role="role: tool.mcp_*" data-about="Connects to stdio and HTTP MCP servers and loads schemas one tool at a time." data-mod="Turn it off for zero overhead, or customize how servers are filtered.">mcp</button></li>
+<li><button type="button" data-part="git" data-opt="true" data-role="role: view.git" data-about="Adds views and tools for branches, issues, PRs, CI logs, and event watches." data-mod="Add a forge.* extension to support GitLab, Gitea, or a private forge.">git</button></li>
+<li><button type="button" data-part="github" data-opt="true" data-role="role: forge.github" data-about="Connects the git extension to GitHub through gh or a token." data-mod="Swap it out for another forge extension with zero changes to git.">github</button></li>
+</ul>
+</div>
+<div class="ext-group" data-tone="yellow">
+<h3 class="ext-group-head"><span class="chip chip-yellow" aria-hidden="true"></span>interface (6)</h3>
+<ul class="ext-list">
+<li><button type="button" data-part="terminal" data-role="role: ask, page.*" data-about="Renders the entire terminal UI, sidebar, settings pages, shortcuts, and themes." data-mod="Even the UI is an extension. Eject it to change the layout or replace it with another frontend.">terminal</button></li>
+<li><button type="button" data-part="approve" data-role="role: gate.*" data-about="Applies Plan, Build, and Autonomous modes and asks before running gated tools." data-mod="Write your own gate.* extension to enforce custom org or repo policies.">approve</button></li>
+<li><button type="button" data-part="undo" data-role="role: command.undo" data-about="Reverts turns, files, or individual hunks from the core's journal and blob store." data-mod="Trigger undo from your own extensions, like atomic does on a failed turn.">undo</button></li>
+<li><button type="button" data-part="sessions" data-role="role: command.sessions" data-about="Manages saved conversations, forks, bookmarks, and messages between sessions." data-mod="Customize session naming, search, or cross-session coordination.">sessions</button></li>
+<li><button type="button" data-part="extensions" data-role="role: page.extensions" data-about="Installs, updates, diffs, approves, ejects, and resolves conflicts between extensions." data-mod="Even the extension manager runs as a regular extension through the core's public API.">extensions</button></li>
+<li><button type="button" data-part="doctor" data-role="role: command.doctor" data-about="Checks config, extension problems, role conflicts, and local model servers." data-mod="Run zunk doctor anytime, even while a session is open.">doctor</button></li>
+</ul>
+</div>
+</div>
+<div class="part-detail" aria-live="polite" aria-atomic="true">
+<div>
+<div class="part-head">
+<span class="part-name"><span id="part-chip" class="chip chip-red" aria-hidden="true"></span><span id="part-name">loop</span></span>
+<span id="part-role" class="part-role">role: loop</span>
+<span id="part-badge" class="part-badge">default</span>
+</div>
+<p id="part-about" class="part-about">Runs a turn by calling the model, executing tool calls through core gates, and returning results.</p>
+<p id="part-mod" class="part-mod">Wrap it to undo failed turns, enforce extra checks, or swap in a completely different loop.</p>
+</div>
+<div>
+<div class="part-cmd-bar">
+<code id="part-eject">zunk eject loop my/loop</code>
+<button type="button" class="copy" aria-live="polite">Copy</button>
+</div>
+<p id="part-opt-note" class="part-opt-note" hidden>Off by default. In <code>zunk.toml</code>, set <code id="part-opt-code">notes = true</code> under <code>[ext]</code>.</p>
+</div>
+</div>
+</div>
+
+<div class="wb-right">
+<div class="recipe-head">
+<h2>What an extension looks like</h2>
+<p>Every extension is a folder with an <code>extension.toml</code> manifest and a script entrypoint. No build step, no fork of zunk.</p>
+</div>
+<div class="recipe-tabs" role="group" aria-label="Example extensions">
+<button type="button" aria-controls="mod-atomic" data-tone="red">wrap loop</button>
+<button type="button" aria-controls="mod-provider" data-tone="blue">add provider</button>
+<button type="button" aria-controls="mod-recipes" data-tone="green">scoped tool</button>
+</div>
+<div class="recipe-panels">
+<div class="recipe-panel" id="mod-atomic">
+<p class="recipe-caption">Wrap the built-in <code>loop</code> role so failed turns call <code>/undo</code>. The core still runs approval gates underneath.</p>
+<p class="file-bar">atomic/extension.toml<span>manifest</span></p>
+<pre><code>name      = <i>"atomic"</i>
+version   = <i>"0.1.0"</i>
+about     = <i>"Undoes the file changes of a failed turn"</i>
+overrides = [<i>"loop"</i>]</code></pre>
+<p class="file-bar">atomic/main.mevl<span>wraps built-in loop</span></p>
+<pre><code><b>use</b> zunk.role
+
+<b>fun</b> turn_take(request: any) any <b>do</b>
+    <b>var</b> result: any = role.call(<i>"loop"</i>, request)
+    <b>if</b> result.ended == <i>"failed"</i> <b>do</b> role.call(<i>"command.undo"</i>) <b>end</b>
+    <b>ret</b> result
+<b>end</b>
+
+role.provide(<i>"loop"</i>, turn_take)</code></pre>
+</div>
+<div class="recipe-panel" id="mod-provider">
+<p class="recipe-caption">Register a new model provider with <code>zunk.provider</code>. Any API, router, or local model backend plugs in the same way.</p>
+<p class="file-bar">parrot/main.mevl<span>custom provider</span></p>
+<pre><code><b>use</b> zunk.journal
+<b>use</b> zunk.provider
+
+<b>fun</b> parrot_answer(asked: any) any <b>do</b>
+    <b>var</b> last: any = asked.messages[asked.messages.len]
+    journal.tell(<i>"message.part"</i>, { text: last.text })
+    <b>ret</b> { text: last.text, calls: [], model: asked.model }
+<b>end</b>
+
+<b>fun</b> parrot_models() any <b>do</b>
+    <b>ret</b> { models: [{ name: <i>"grey"</i> }, { name: <i>"green"</i> }] }
+<b>end</b>
+
+provider.add(provider.provider{
+    name: <i>"parrot"</i>, title: <i>"Parrot"</i>,
+    models: parrot_models, answer: parrot_answer
+})</code></pre>
+</div>
+<div class="recipe-panel" id="mod-recipes">
+<p class="recipe-caption">Declare typed settings and bind file or network permissions straight to them. Changing the setting updates the grant live.</p>
+<p class="file-bar">recipes/extension.toml<span>settings + grants</span></p>
+<pre><code>name    = <i>"recipes"</i>
+version = <i>"0.1.0"</i>
+about   = <i>"Lists and adds the recipes of a justfile"</i>
+
+[setting.file]
+kind    = <i>"path"</i>
+about   = <i>"File with the recipes. Leave empty to turn the tools off."</i>
+empty   = <i>"None"</i>
+default = <i>"justfile"</i>
+
+[grant]
+read  = [<i>"$file"</i>]
+write = [<i>"$file"</i>]</code></pre>
+</div>
+</div>
+<div class="recipe-foot">
+<a href="/extensions/">More on extensions <span class="arr" aria-hidden="true">→</span></a>
+<a href="/docs/extensions.html">Writing guide <span class="arr" aria-hidden="true">→</span></a>
+</div>
+</div>
+</div>
 </section>

@@ -1,95 +1,124 @@
-<section class="opening">
-<h1>You decide what happens</h1>
-<p class="lead">An agent is only useful if you can let it work without watching every step. So zunk shows you what goes in, asks before it runs a command, and can take file changes back.</p>
+<section class="sub-head">
+<p class="eyebrow"><span class="chip chip-yellow" aria-hidden="true"></span>Control</p>
+<h1>See what it sends, approve what it runs</h1>
+<p class="lead">The five-job core enforces permissions and journals file edits even if you eject or replace the agent loop. You can read and edit the whole prompt, gate shell commands, and undo file edits by turn, file, or hunk.</p>
+<nav class="jump" aria-label="On this page">
+<a href="#context">Context</a>
+<a href="#approvals">Approvals</a>
+<a href="#modes">Modes</a>
+<a href="#undo">Undo and changes</a>
+<a href="#boundaries">Boundaries</a>
+<a href="#limits">What undo cannot cover</a>
+</nav>
 </section>
 
-<section class="band deep split">
-<div class="say">
-<h2>What goes in</h2>
-<p>The system prompt is one template, and <code>/context</code> shows it filled in, next to the instruction files and every tool. Change the text, switch off tools, or set different limits for a single model.</p>
-<p>Your own instructions go into <code>AGENTS.md</code>, for one project or for all of them.</p>
+<section class="pane-split alt" id="context">
+<div class="pane-copy">
+<h2>What goes to the model</h2>
+<p>Open <code>/context</code> to see the system prompt, which instruction files were included (<code>AGENTS.md</code>, <code>CLAUDE.md</code>, and <code>~/.zunk/AGENTS.md</code>), any sections extensions add, and every offered tool with its size.</p>
+<p>Tools that have nothing to work with in the current folder are left out of requests and marked “Not offered” so they cost nothing. You can edit the prompt or override settings and tools per model pattern such as <code>qwen*</code>.</p>
 </div>
-<figure class="shot">
+<div class="pane-media">
+<figure class="shot-card">
+<a href="/assets/shot/context-dark.webp">
+<span class="shot-cap">/context<span>Full size <span class="arr" aria-hidden="true">↗</span></span></span>
 <picture>
 <source media="(max-width: 640px) and (prefers-color-scheme: light)" srcset="/assets/shot/context-light-narrow.webp" width="1160" height="1616">
 <source media="(max-width: 640px)" srcset="/assets/shot/context-dark-narrow.webp" width="1160" height="1616">
 <source media="(prefers-color-scheme: light)" srcset="/assets/shot/context-light.webp" width="2096" height="1520">
-<img src="/assets/shot/context-dark.webp" width="2096" height="1520" alt="The context page: a preview of everything sent to the model, the system prompt, the instruction files and every tool." fetchpriority="high">
+<img src="/assets/shot/context-dark.webp" width="2096" height="1520" alt="The /context view listing the system prompt preview, instruction files, extension sections, and compact JSON byte counts for offered tools." fetchpriority="high">
 </picture>
+</a>
 </figure>
+</div>
 </section>
 
-<section class="band split turn">
-<div class="say">
-<h2>What it may do</h2>
-<p>Shell commands ask first. File edits don't, because they can be undone, but you can make them ask too.</p>
-<p>An approval covers one call, commands that start the same way, or a tool for the rest of the session. Allowing commands by how they start never covers ones that chain others, use variables or write to files. <code>/approve</code> lists what you have allowed and takes it back.</p>
-<p>Characters a terminal would hide are spelled out in every question.</p>
+<section class="pane-split flip" id="approvals">
+<div class="pane-copy">
+<h2>Approvals</h2>
+<p>By default, file edits run without asking because undo covers them, while every shell command asks first. You can make file tools ask too, and their prompts show a diff preview before anything changes.</p>
+<p>Allow a call once, allow a safe prefix like <code>git status</code> (which still blocks command chaining, variables, and redirects), allow the tool for the session, or refuse and tell the model why. Because the core runs approval gates, even a replaced <code>loop</code> extension cannot skip them.</p>
 </div>
-<figure class="shot">
+<div class="pane-media">
+<figure class="shot-card">
+<a href="/assets/shot/approve-dark.webp">
+<span class="shot-cap">shell approval<span>Full size <span class="arr" aria-hidden="true">↗</span></span></span>
 <picture>
 <source media="(max-width: 640px) and (prefers-color-scheme: light)" srcset="/assets/shot/approve-light-narrow.webp" width="1160" height="1616">
 <source media="(max-width: 640px)" srcset="/assets/shot/approve-dark-narrow.webp" width="1160" height="1616">
 <source media="(prefers-color-scheme: light)" srcset="/assets/shot/approve-light.webp" width="2096" height="1520">
-<img src="/assets/shot/approve-dark.webp" width="2096" height="1520" alt="zunk asks before running a git commit: allow it once, allow this call, similar commands or the shell for the session, or refuse." loading="lazy">
+<img src="/assets/shot/approve-dark.webp" width="2096" height="1520" alt="Shell approval dialog showing the exact git commit command and options to approve once, allow by prefix, allow shell for the session, or deny.">
 </picture>
+</a>
 </figure>
+</div>
 </section>
 
-<section class="band deep">
-<div class="say">
-<h2>How far it goes on its own</h2>
-<p><code>/mode</code> sets it for the session.</p>
+<div class="pane-bar" id="modes">
+<span class="pane-bar-title"><span class="chip chip-yellow" aria-hidden="true"></span>modes (/mode)</span>
+<span class="pane-bar-note">opening another session resets to Build</span>
 </div>
-<dl class="modes">
-<div><dt>Plan</dt><dd>Reads and thinks. Edits, commands and subagents are blocked.</dd></div>
-<div><dt>Build</dt><dd>Works, and asks before commands or whatever else you have configured. This is the default.</dd></div>
-<div><dt>Autonomous</dt><dd>Does not ask for this session, except before it starts a language or MCP server. Your saved settings stay as they are.</dd></div>
+
+<dl class="mode-panes">
+<div class="mode-pane">
+<dt><span class="chip chip-blue" aria-hidden="true"></span>Plan</dt>
+<dd>Read-only exploration. File edits, shell commands, and subagents are left out of the tools offered to the model.</dd>
+</div>
+<div class="mode-pane">
+<dt><span class="chip chip-green" aria-hidden="true"></span>Build</dt>
+<dd>The default. Follows your <code>/approve</code> rules, letting file tools edit with undo while asking before shell commands run.</dd>
+</div>
+<div class="mode-pane">
+<dt><span class="chip chip-yellow" aria-hidden="true"></span>Autonomous</dt>
+<dd>Skips standard tool prompts for this session without changing saved rules. Separate checks for language servers, stdio MCP commands, and saved notes still ask.</dd>
+</div>
 </dl>
-</section>
 
-<section class="band split">
-<div class="say">
-<h2>What it changed</h2>
-<p>Every change made with the file tools is recorded before it is made. That is how <code>/undo</code>, <code>/rewind</code> and <code>/changes</code> can put things back, even if zunk was killed in the middle of a write. If you have edited a file since, zunk tells you instead of overwriting your work.</p>
-<p>What a shell command changes is not covered.</p>
+<section class="pane-split" id="undo">
+<div class="pane-copy">
+<h2>Undo and changes</h2>
+<p>Before zunk touches a file, the core journals the change and keeps the original bytes in <code>.zunk/blob</code>. Multi-file edits apply together or not at all.</p>
+<p>Open <code>/changes</code> to revert a single hunk or a whole file without rewinding the conversation. Use <code>/undo</code> to take back the last turn, or <code>/rewind</code> to go back to any earlier message. If you changed a file outside zunk, revert refuses to overwrite your edits.</p>
 </div>
-<figure class="shot">
+<div class="pane-media">
+<figure class="shot-card">
+<a href="/assets/shot/changes-dark.webp">
+<span class="shot-cap">/changes<span>Full size <span class="arr" aria-hidden="true">↗</span></span></span>
 <picture>
 <source media="(max-width: 640px) and (prefers-color-scheme: light)" srcset="/assets/shot/changes-light-narrow.webp" width="1160" height="1616">
 <source media="(max-width: 640px)" srcset="/assets/shot/changes-dark-narrow.webp" width="1160" height="1616">
 <source media="(prefers-color-scheme: light)" srcset="/assets/shot/changes-light.webp" width="2096" height="1520">
-<img src="/assets/shot/changes-dark.webp" width="2096" height="1520" alt="The files changed in the session, with the diff of one open and buttons to revert the file or a single hunk." loading="lazy">
+<img src="/assets/shot/changes-dark.webp" width="2096" height="1520" alt="The /changes diff screen for tidepool/worker.py with controls to revert a single hunk or the full file.">
 </picture>
+</a>
 </figure>
+</div>
 </section>
 
-<section class="band deep">
-<div class="say">
-<h2>Who is allowed what</h2>
+<section class="pane-split alt even top-align" id="boundaries">
+<div class="pane-copy">
+<h2>Project and extension boundaries</h2>
 <ul class="facts">
-<li>An extension can only do what its manifest asks for, and you see that before it runs.</li>
-<li>The file tools cannot write outside the project, to <code>.git</code>, or to zunk's own files.</li>
-<li>A project can bring its own settings, but zunk does not start with them until you have reviewed them.</li>
-<li>API keys are kept in files only you can read, and never appear in the record of a session.</li>
-<li>The model is told about new comments on issues and pull requests only when their author has write access, unless you change that. When it reads an issue, text by anyone else is marked as such.</li>
+<li>File tools resolve symlinks and cannot write outside the project, inside <code>.git</code>, to <code>zunk.toml</code>, or to zunk's own files.</li>
+<li>A repo's <code>zunk.toml</code> does not take effect until you review it with <code>zunk approve</code>.</li>
+<li>Extensions declare every grant in <code>extension.toml</code> and stay hash-pinned after approval.</li>
+<li>Project <code>SKILL.md</code> folders start disabled and require whole-folder approval before the model sees them.</li>
+</ul>
+</div>
+<div class="pane-copy">
+<h2>Secrets and outside text</h2>
+<ul class="facts">
+<li>Credentials live in user-only files under <code>~/.zunk/secret</code>, kept out of the journal and unreachable by file tools.</li>
+<li>Web pages, search results, MCP server responses, CI logs, and external GitHub comments are marked as outside text so they cannot pose as you or zunk.</li>
+<li>If an enabled extension fails to load or two extensions claim the same role, the core blocks all tools until you resolve it.</li>
 </ul>
 </div>
 </section>
 
-<section class="band">
-<div class="say">
-<h2>What zunk cannot protect you from</h2>
-<p>A shell command that you approve runs with your full user permissions. zunk records that it ran, but it cannot undo what the command did. The same goes for a language server or any other program that you allow. If a project is not yours, run zunk in a container or a virtual machine.</p>
-<p class="more"><a href="/docs/#security">Security in the guide</a></p>
-</div>
-</section>
-
-<section class="band last">
-<h2>Try it</h2>
-<div class="install">
-<div class="pick" role="group" aria-label="Your system"><button type="button" data-os="unix">Linux and macOS</button><button type="button" data-os="windows">Windows</button></div>
-<p class="line" data-for="unix"><code>curl -fsSL https://zunk.dev/install.sh | sh</code><button type="button" class="copy">Copy</button></p>
-<p class="line" data-for="windows"><code>irm https://zunk.dev/install.ps1 | iex</code><button type="button" class="copy">Copy</button></p>
+<section class="pane-full" id="limits">
+<div class="callout">
+<h2>What undo cannot cover</h2>
+<p>Shell commands, language servers, and stdio MCP servers run as local processes with your user permissions. zunk records what ran, but it cannot undo their effects. For repos you do not trust, run zunk in a container or VM.</p>
+<p class="more"><a href="/docs/#security">Security section in the guide</a></p>
 </div>
 </section>

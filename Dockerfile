@@ -17,12 +17,16 @@ RUN apt-get update \
 
 FROM base AS build
 WORKDIR /src
+# pin the toolchain so fresh builds need no release-list API request
+ENV MACH_VERSION=8.27.2
+RUN curl -fsSL --retry 5 -o /opt/install.sh "https://raw.githubusercontent.com/briar-systems/mach/v${MACH_VERSION}/dist/install.sh" \
+    && MACH_INSTALL_DIR=/usr/local/bin sh /opt/install.sh
 COPY mach.toml ./
-RUN curl -fsSL --retry 5 -o /opt/install.sh https://raw.githubusercontent.com/briar-systems/mach/main/dist/install.sh \
-    && MACH_VERSION="$(sed -n 's/^mach *= *"\(.*\)"$/\1/p' mach.toml)" MACH_INSTALL_DIR=/usr/local/bin sh /opt/install.sh
 RUN mach dep pull . && mach dep verify .
 COPY src src
-RUN mach build . --profile release && mach test . --timeout 5m
+RUN mach build . --profile release \
+    && mach build . -a field -t wasm32 --profile release \
+    && mach test . --timeout 5m
 COPY hedge.toml ./
 
 FROM base AS zunk
@@ -48,8 +52,9 @@ RUN node .github/scripts/build.js /zunk "$(cat /opt/version)" && node --test
 FROM base AS static
 WORKDIR /src
 COPY --from=generate /site/public public
+COPY --from=build /src/out/wasm32/release/bin/field.wasm public/assets/field.wasm
 RUN find public -type f \( -name '*.html' -o -name '*.css' -o -name '*.js' -o -name '*.svg' \
-        -o -name '*.txt' -o -name '*.xml' -o -name '*.sh' -o -name '*.ps1' \) \
+        -o -name '*.wasm' -o -name '*.txt' -o -name '*.xml' -o -name '*.sh' -o -name '*.ps1' \) \
         -exec gzip -9 -k -n {} \; -exec brotli -q 11 -k {} \;
 
 FROM scratch

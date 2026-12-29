@@ -9,6 +9,7 @@
 #     {{title}} {{about}} {{path}}   what the page's row says
 #     {{current:NAME}}               marks the header's link to the page NAME
 #     {{body}}                       the page's file
+#     {{install}}                    the install commands and system picker
 #     {{version}}                    the latest release with a v, or nothing before the first
 #     {{archives}}                   the rows of the latest release's archives
 
@@ -24,6 +25,8 @@ use std.types.view;
 
 #[embed("layout.html")]
 val LAYOUT:     [_]u8;
+#[embed("install.html")]
+val INSTALL:    [_]u8;
 #[embed("home.html")]
 val HOME:       [_]u8;
 #[embed("extensions.html")]
@@ -52,20 +55,20 @@ pub rec Page {
 
 pub val PAGE_COUNT: usize            = 5;
 pub val PAGES:      [PAGE_COUNT]Page = [PAGE_COUNT]Page{
-    Page{name: "home", path: "/", title: "zunk: a coding agent you can take apart",
-        about: "zunk is a coding agent for the terminal, made of extensions you can read, change and replace. One small program for Linux, macOS and Windows.",
+    Page{name: "home", path: "/", title: "zunk: build your own harness",
+        about: "A composable terminal coding harness with a five-job core and 30 swappable built-in extensions for the loop, prompts, tools, models, approvals, undo, and UI.",
         text:  ?HOME[0], len: $length_of(HOME)},
     Page{name: "extensions", path: "/extensions/", title: "Extensions - zunk",
-        about: "The agent loop, the tools, the prompts and the interface of zunk are extensions. Replace any of them, or add your own with a folder of two files.",
+        about: "Eject any of the 30 pre-packaged extensions, override roles like the agent loop, or add new tools, views, language servers, and providers.",
         text:  ?EXTENSIONS[0], len: $length_of(EXTENSIONS)},
-    Page{name: "control", path: "/control/", title: "Control - zunk",
-        about: "See exactly what zunk sends to the model, approve the commands it runs, and undo its file changes.",
+    Page{name: "control", path: "/control/", title: "Control, approvals and undo - zunk",
+        about: "See and edit what goes to the model in /context, gate shell commands in the core, and undo file edits by turn, file, or hunk.",
         text:  ?CONTROL[0], len: $length_of(CONTROL)},
     Page{name: "models", path: "/models/", title: "Models and usage - zunk",
-        about: "Use zunk with a ChatGPT plan, an API key or a model on your own machine, and see how much every turn uses.",
+        about: "Connect a ChatGPT plan, Claude or OpenAI-compatible API keys, local Ollama or LM Studio, or write a custom provider extension.",
         text:  ?MODELS[0], len: $length_of(MODELS)},
-    Page{name: "download", path: "/download/", title: "Download - zunk",
-        about: "Install zunk on Linux, macOS or Windows with one command, or download the latest release and check it yourself.",
+    Page{name: "download", path: "/download/", title: "Download zunk",
+        about: "Install zunk with a verified shell or PowerShell script, download a release archive with its SHA-256 checksum, or build from source with mach.",
         text:  ?DOWNLOAD[0], len: $length_of(DOWNLOAD)},
 };
 
@@ -127,6 +130,10 @@ fun put_value(b: *text.Buf, page: *Page, release: view.View, name: view.View) {
     }
     if (text.same(name, text.text("body"))) {
         put_template(b, page, release, page.text, page.len);
+        ret;
+    }
+    if (text.same(name, text.text("install"))) {
+        put_template(b, page, release, ?INSTALL[0], $length_of(INSTALL));
         ret;
     }
     if (text.same(name, text.text("version"))) {
