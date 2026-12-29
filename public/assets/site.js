@@ -102,7 +102,7 @@ function selectPart(part, fireBurst) {
   eject.textContent = "zunk eject " + id + " my/" + id;
   if (optNote && optCode) {
     optNote.hidden = !opt;
-    optCode.textContent = "[ext] " + id + " = true";
+    optCode.textContent = id + " = true";
   }
 
   if (fireBurst && fieldApi) {
@@ -168,9 +168,9 @@ async function initField() {
     dpr = Math.min(window.devicePixelRatio || 1, 2);
     canvas.width = Math.max(1, Math.floor(rect.width * dpr));
     canvas.height = Math.max(1, Math.floor(rect.height * dpr));
-    cols = Math.max(16, Math.min(160, Math.ceil(rect.width / CELL_W)));
-    rows = Math.max(8, Math.min(64, Math.ceil(rect.height / CELL_H)));
-    wasm.init(cols, rows);
+    wasm.init(Math.ceil(rect.width / CELL_W), Math.ceil(rect.height / CELL_H));
+    cols = wasm.width();
+    rows = wasm.height();
     for (let i = 0; i < 14; i++) { wasm.step(); }
     draw();
   }

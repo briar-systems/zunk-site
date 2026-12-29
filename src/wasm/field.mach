@@ -654,6 +654,24 @@ pub fun step() i32 {
     ret cols * rows;
 }
 
+# width of the active cell buffer after init clamps the requested size
+# ---
+# ret: cells per row
+#[export]
+#[symbol("width")]
+pub fun width() i32 {
+    ret cols;
+}
+
+# height of the active cell buffer after init clamps the requested size
+# ---
+# ret: number of rows
+#[export]
+#[symbol("height")]
+pub fun height() i32 {
+    ret rows;
+}
+
 # pointer to the packed cell buffer (4 bytes per cell)
 # ---
 # ret: byte address inside wasm linear memory

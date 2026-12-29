@@ -1,5 +1,6 @@
 /dep/
 /out/
+/public/assets/field.wasm
 node_modules/
 # built by .github/scripts/build.js from the docs of zunk's latest release
 /public/docs/
